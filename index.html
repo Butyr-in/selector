@@ -342,12 +342,20 @@ function tick(){
 setInterval(tick,250);
 
 /* ---------- синхронизация (Supabase REST + realtime) ---------- */
-function status(txt){stEl.textContent=txt}
+function status(txt){stEl.textContent=txt+(/\d{2}:\d{2}:\d{2}$/.test(txt)?"":" · "+new Date().toLocaleTimeString())}
 function sbOn(){return !!(cfg.sbUrl&&cfg.sbKey)}
-function sbUrl(){return String(cfg.sbUrl||"").trim().replace(/\/+$/,"")}
+function sbUrl(){
+  var u=String(cfg.sbUrl||"").trim();
+  if(!u)return "";
+  u=u.replace(/^[a-z]+:\/\//i,"").replace(/\/+$/,"").replace(/\/rest\/v1$/i,"");
+  var host=u.split("/")[0];
+  if(host.indexOf(".")<0)host+=".supabase.co";
+  return "https://"+host;
+}
+function sbKey(){return String(cfg.sbKey||"").trim()}
 function tbl(){return sbUrl()+"/rest/v1/tables"}
 function hdrs(extra){
-  var h={apikey:cfg.sbKey,Authorization:"Bearer "+cfg.sbKey,"content-type":"application/json"};
+  var k=sbKey();var h={apikey:k,Authorization:"Bearer "+k,"content-type":"application/json"};
   if(extra) for(var k in extra) h[k]=extra[k];
   return h;
 }
