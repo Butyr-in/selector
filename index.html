@@ -41,7 +41,7 @@ button:hover{background:#232b35}
 .row.drag-on{box-shadow:0 8px 22px rgba(0,0,0,.6);outline:1px solid #3a4655}
 .row.drag-on .name,.row.drag-on .timer{opacity:.7}
 #panel select{background:#171b21;border:1px solid #262d36;border-radius:8px;padding:6px 8px;color:inherit;font:inherit}
-.name{flex:1;min-width:0;background:transparent;border:0;padding:9px 2px;outline:none;border-radius:6px;pointer-events:none;text-overflow:ellipsis;font-size:var(--nfs,15px);color:var(--ncol,#e6e8eb)}
+.name{flex:1;min-width:0;background:transparent;border:0;padding:9px 2px;outline:none;border-radius:6px;pointer-events:none;text-overflow:ellipsis;font-size:var(--nfs,15px);color:var(--ncol,#e6e8eb);font-weight:var(--nfw,400)}
 .name.editing{pointer-events:auto;background:#0b0e12;padding-left:8px;user-select:text}
 .timer{font-variant-numeric:tabular-nums;font-size:13px;color:#9aa4b2;min-width:50px;text-align:right}
 .timer:empty{display:none}
@@ -69,6 +69,7 @@ footer{position:fixed;bottom:0;left:0;right:0;padding:7px 14px;font-size:12px;co
   <label>высота строки <input id="rh" type="number" min="0" max="96" step="2" title="0 — авто"></label>
   <label>шрифт, px <input id="nfs" type="number" min="10" max="32" step="1"></label>
   <label>цвет названия <input id="ncol" type="color"></label>
+  <label>жирность <select id="nfw"><option value="300">тонкий</option><option value="400">обычный</option><option value="500">средний</option><option value="600">плотный</option><option value="700">жирный</option><option value="800">очень жирный</option></select></label>
   <input id="sbUrl" class="wide" placeholder="Supabase URL: https://xxxx.supabase.co" autocomplete="off">
   <input id="sbKey" class="wide" placeholder="Supabase anon key" autocomplete="off">
   <button id="reset">Сбросить цвета</button>
@@ -80,7 +81,7 @@ footer{position:fixed;bottom:0;left:0;right:0;padding:7px 14px;font-size:12px;co
 (function(){
 "use strict";
 var K_ROWS="rst.rows.v1", K_CFG="rst.cfg.v1";
-var cfg=Object.assign({gm:30,rm:30,digits:false,w:760,rh:0,nfs:15,ncol:"#e6e8eb",sort:"name",sbUrl:"",sbKey:""},read(K_CFG));
+var cfg=Object.assign({gm:30,rm:30,digits:false,w:760,rh:0,nfs:15,ncol:"#e6e8eb",nfw:400,sort:"name",sbUrl:"",sbKey:""},read(K_CFG));
 var rows=read(K_ROWS)||{};
 var els={}, offset=0, sse=null, errs=0, dirty={}, gone={}, pushing=false, again=false, lastSync=0, pullTimer=null;
 
@@ -498,11 +499,14 @@ function applyLook(){
   document.documentElement.style.setProperty("--nfs",fs+"px");
   var col=/^#[0-9a-f]{6}$/i.test(String(cfg.ncol||""))?String(cfg.ncol):"#e6e8eb";
   document.documentElement.style.setProperty("--ncol",col);
+  var fw=Math.round(Number(cfg.nfw)); if(!(fw>=100)) fw=400; if(fw>900) fw=900;
+  fw=Math.round(fw/100)*100;
+  document.documentElement.style.setProperty("--nfw",fw);
 }
 bindCfg("gm","gm",true);bindCfg("rm","rm",true);
 bindCfg("w","w",true,360,2400);bindCfg("rh","rh",true,0,96,true);
 bindCfg("nfs","nfs",true,10,32);
-bindCfg("ncol","ncol",false);
+bindCfg("ncol","ncol",false);bindCfg("nfw","nfw",false);
 bindCfg("sbUrl","sbUrl",false);bindCfg("sbKey","sbKey",false);
 applyLook();
 var smEl=document.getElementById("sortMode");
