@@ -16,6 +16,8 @@ input:focus{border-color:#3a4655}
 button{background:#1b2129;border:1px solid #2a323c;border-radius:10px;padding:10px 12px;cursor:pointer}
 button:hover{background:#232b35}
 #sortBtn{flex:0 0 auto;min-width:56px;padding:10px 8px;letter-spacing:.5px}
+#pipBtn{flex:0 0 auto;padding:10px 10px;font-size:15px;line-height:1;color:#8b95a1}
+#pipBtn.on{color:#9fd8a4;border-color:#33543c;background:#1a2a20}
 #sortBtn.manual{color:#8b95a1}
 #sortBtn.az{color:#9fd8a4;border-color:#33543c;background:#1a2a20}
 #panel{display:none;gap:8px;flex-wrap:wrap;align-items:center;background:#151a20;border:1px solid #222932;border-radius:10px;padding:10px;margin-bottom:10px;font-size:13px}
@@ -58,6 +60,7 @@ footer{position:fixed;bottom:0;left:0;right:0;padding:7px 14px;font-size:12px;co
   <input id="newName" placeholder="Новый стол — Enter" autocomplete="off">
   <input id="search" placeholder="поиск" autocomplete="off" style="flex:0 0 110px">
   <button id="sortBtn" title="сортировка">А–Я</button>
+  <button id="pipBtn" title="компактное окно">⧉</button>
   <button id="cfgBtn" title="настройки">⚙</button>
 </header>
 <div id="panel">
@@ -198,6 +201,7 @@ function render(){
     e.textContent=Object.keys(rows).length?"Ничего не найдено":"Пусто. Добавьте стол сверху.";
   } else if(e){e.parentNode.removeChild(e)}
   tick();
+  renderCompact();
 }
 
 /* ---------- порядок ---------- */
@@ -342,11 +346,12 @@ function tick(){
     var te=el.querySelector(".timer");
     if(te.textContent!==txt) te.textContent=txt;
   }
+  tickCompact(t);
 }
 setInterval(tick,250);
 
 /* ---------- синхронизация (Supabase REST + realtime) ---------- */
-function status(txt){stEl.textContent=txt+(/\d{2}:\d{2}:\d{2}$/.test(txt)?"":" · "+new Date().toLocaleTimeString())}
+function status(txt){var line=txt+(/\d{2}:\d{2}:\d{2}$/.test(txt)?"":" · "+new Date().toLocaleTimeString());stEl.textContent=line;if(pipDoc){var cs=pipDoc.getElementById("cstat");if(cs)cs.textContent=line}}
 function sbOn(){return !!(cfg.sbUrl&&cfg.sbKey)}
 function sbUrl(){
   var u=String(cfg.sbUrl||"").trim();
@@ -502,6 +507,7 @@ function applyLook(){
   var fw=Math.round(Number(cfg.nfw)); if(!(fw>=100)) fw=400; if(fw>900) fw=900;
   fw=Math.round(fw/100)*100;
   document.documentElement.style.setProperty("--nfw",fw);
+  applyCompactLook();
 }
 bindCfg("gm","gm",true);bindCfg("rm","rm",true);
 bindCfg("w","w",true,360,2400);bindCfg("rh","rh",true,0,96,true);
@@ -548,6 +554,184 @@ document.getElementById("reset").addEventListener("click",function(){
   for(var id in rows){ if(rows[id].state){rows[id].state=null;rows[id].expiresAt=null;touch(rows[id])} }
   render();
 });
+
+/* ---------- компактное окно поверх остальных (Document PiP) ---------- */
+var pipWin=null, pipDoc=null, pipRows={}, pipOpen=false;
+
+function pipSupported(){
+  return !!(window.documentPictureInPicture && typeof window.documentPictureInPicture.requestWindow==="function");
+}
+function pipCss(){
+  return [
+    ":root{color-scheme:dark}",
+    "*{box-sizing:border-box}",
+    "html,body{margin:0;padding:0;background:#0f1216;color:#e6e8eb;font:14px/1.3 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}",
+    "#cwrap{padding:6px}",
+    "#clist{display:flex;flex-direction:column;gap:5px}",
+    ".crow{position:relative;display:flex;align-items:center;gap:7px;padding:3px 7px;min-height:var(--crh,30px);background:#151a20;border:1px solid #222932;border-radius:8px;--a:0;--tint:transparent;cursor:pointer;overflow:hidden}",
+    ".crow::before{content:'';position:absolute;inset:0;border-radius:8px;pointer-events:none;background:var(--tint);opacity:var(--a,0)}",
+    ".crow.green{--tint:#22c55e;border-color:rgba(34,197,94,.45)}",
+    ".crow.red{--tint:#ef4444;border-color:rgba(239,68,68,.45)}",
+    ".crow>*{position:relative;z-index:1}",
+    ".cdot{flex:0 0 auto;width:15px;height:15px;border-radius:50%;border:2px solid #333d49;background:transparent}",
+    ".crow.green .cdot{background:#22c55e;border-color:#22c55e}",
+    ".crow.red .cdot{background:#ef4444;border-color:#ef4444}",
+    ".cname{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:var(--nfs,15px);color:var(--ncol,#e6e8eb);font-weight:var(--nfw,400)}",
+    ".ctime{font-variant-numeric:tabular-nums;font-size:11px;color:#9aa4b2;min-width:30px;text-align:right}",
+    ".ctime:empty{display:none}",
+    ".cdel{background:transparent;border:0;color:#5b6673;font-size:14px;line-height:1;padding:2px 3px;cursor:pointer;opacity:0}",
+    ".crow:hover .cdel{opacity:1}",
+    ".cdel:hover{color:#ef4444}",
+    ".cempty{color:#5b6673;font-size:12px;padding:8px 4px}",
+    "#cstat{font-size:11px;color:#5b6673;padding:2px 4px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"
+  ].join("\n");
+}
+function applyCompactLook(){
+  if(!pipDoc) return;
+  var cs=getComputedStyle(document.documentElement), rt=pipDoc.documentElement;
+  var vars=["--nfs","--ncol","--nfw"];
+  for(var i=0;i<vars.length;i++){ var v=cs.getPropertyValue(vars[i]); if(v) rt.style.setProperty(vars[i],String(v).trim()) }
+  var rh=Number(cfg.rh); if(!(rh>=24)) rh=30; if(rh>96) rh=96;
+  rt.style.setProperty("--crh",rh+"px");
+}
+function pipRow(id){
+  var el=pipRows[id];
+  if(el) return el;
+  el=pipDoc.createElement("div");
+  el.className="crow";
+  el.dataset.id=id;
+  var dot=pipDoc.createElement("span"); dot.className="cdot";
+  var nm=pipDoc.createElement("span"); nm.className="cname";
+  var tm=pipDoc.createElement("span"); tm.className="ctime";
+  var dl=pipDoc.createElement("button"); dl.className="cdel"; dl.textContent="\u00d7"; dl.title="удалить";
+  el.appendChild(dot); el.appendChild(nm); el.appendChild(tm); el.appendChild(dl);
+  pipRows[id]=el;
+  return el;
+}
+function pipBind(){
+  var list=pipDoc.getElementById("clist");
+  if(!list) return;
+  list.addEventListener("click",function(e){
+    var row=e.target.closest?e.target.closest(".crow"):null;
+    if(!row) return;
+    var id=row.dataset.id;
+    if(e.target.classList && e.target.classList.contains("cdel")){ e.stopPropagation(); removeRow(id); return }
+    cycle(id);
+  });
+  list.addEventListener("contextmenu",function(e){
+    var row=e.target.closest?e.target.closest(".crow"):null;
+    if(!row) return;
+    e.preventDefault();
+    clearState(row.dataset.id);
+  });
+}
+function renderCompact(){
+  if(!pipDoc||!pipOpen) return;
+  var list=pipDoc.getElementById("clist");
+  if(!list) return;
+  var em=pipDoc.getElementById("cempty");
+  if(em && em.parentNode) em.parentNode.removeChild(em);
+  var ids=Object.keys(rows).sort(orderCmp);
+  var seen={}, idx=0;
+  for(var i=0;i<ids.length;i++){
+    var id=ids[i], el=pipRow(id), r=rows[id];
+    seen[id]=1;
+    var nm=el.querySelector(".cname");
+    if(nm.textContent!==r.name) nm.textContent=r.name;
+    if(list.children[idx]!==el) list.insertBefore(el, list.children[idx]||null);
+    idx++;
+  }
+  for(var k in pipRows){
+    if(!seen[k]){ var dead=pipRows[k]; if(dead.parentNode) dead.parentNode.removeChild(dead); delete pipRows[k] }
+  }
+  if(!ids.length){
+    var d=pipDoc.createElement("div"); d.id="cempty"; d.className="cempty"; d.textContent="Пусто";
+    list.appendChild(d);
+  }
+  tickCompact(now());
+}
+function tickCompact(t){
+  if(!pipDoc||!pipOpen) return;
+  for(var id in rows){
+    var r=rows[id], el=pipRows[id];
+    if(!el) continue;
+    var a=0, txt="";
+    if(r.state && r.expiresAt){
+      var rem=r.expiresAt-t;
+      if(rem>0){
+        a=Math.max(0,Math.min(1,rem/Math.max(60000,dur(r.state))));
+        if(cfg.digits) txt=fmt(rem);
+      }
+    }
+    var st=(r.state && a>0)?r.state:null;
+    var key=(st||"-")+"|"+a.toFixed(2);
+    if(el._pk!==key){
+      el._pk=key;
+      el.className="crow"+(st?" "+st:"");
+      el.style.setProperty("--a",a.toFixed(3));
+    }
+    var te=el.querySelector(".ctime");
+    if(te && te.textContent!==txt) te.textContent=txt;
+  }
+}
+function pipInit(win,isPip){
+  try{
+    var doc=win.document;
+    var wrap=doc.getElementById("cwrap");
+    if(!wrap){
+      var st=doc.createElement("style");
+      st.setAttribute("data-pip","1");
+      st.textContent=pipCss();
+      (doc.head||doc.documentElement).appendChild(st);
+      wrap=doc.createElement("div"); wrap.id="cwrap";
+      var list=doc.createElement("div"); list.id="clist";
+      var stat=doc.createElement("div"); stat.id="cstat";
+      wrap.appendChild(list); wrap.appendChild(stat);
+      (doc.body||doc.documentElement).appendChild(wrap);
+    }else{
+      var oldList=doc.getElementById("clist");
+      if(oldList) while(oldList.firstChild) oldList.removeChild(oldList.firstChild);
+      var oldStat=doc.getElementById("cstat"); if(oldStat) oldStat.textContent="";
+      var oldEm=doc.getElementById("cempty"); if(oldEm&&oldEm.parentNode) oldEm.parentNode.removeChild(oldEm);
+    }
+    pipWin=win; pipDoc=doc; pipRows={}; pipOpen=true;
+    applyCompactLook();
+    pipBind();
+    renderCompact();
+    var st2=doc.getElementById("cstat");
+    if(st2) st2.textContent=(isPip?"поверх окон":"отдельное окно")+" · клик: зелёный/красный · правый клик: снять";
+    var off=function(){ pipOpen=false; pipDoc=null; pipWin=null; pipRows={};
+      var b=document.getElementById("pipBtn"); if(b) b.classList.remove("on"); };
+    win.addEventListener("pagehide",off);
+    win.addEventListener("beforeunload",off);
+    var b=document.getElementById("pipBtn"); if(b) b.classList.add("on");
+  }catch(e){ status("компакт: "+e.message) }
+}
+function closeCompact(){
+  try{ if(pipWin) pipWin.close() }catch(e){}
+  pipOpen=false; pipDoc=null; pipWin=null; pipRows={};
+  var b=document.getElementById("pipBtn"); if(b) b.classList.remove("on");
+}
+function openCompact(){
+  if(pipOpen){ closeCompact(); return }
+  if(pipSupported()){
+    window.documentPictureInPicture.requestWindow({width:320,height:560})
+      .then(function(win){ pipInit(win,true) })
+      .catch(function(){ openPopup() });
+  }else{
+    openPopup();
+  }
+}
+function openPopup(){
+  var win=window.open("","tables_compact","width=340,height=600,menubar=no,toolbar=no,location=no,status=no");
+  if(!win){ status("компакт: окно заблокировано"); return }
+  pipInit(win,false);
+}
+var pipBtnEl=document.getElementById("pipBtn");
+if(pipBtnEl){
+  pipBtnEl.addEventListener("click",function(e){ e.stopPropagation(); openCompact() });
+  pipBtnEl.title=pipSupported()?"компактное окно поверх остальных":"отдельное компактное окно";
+}
 
 boot();
 })();
