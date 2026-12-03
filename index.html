@@ -23,6 +23,7 @@ button:hover{background:#232b35}
 #panel label{display:flex;gap:6px;align-items:center;color:#9aa4b2}
 #panel input{width:74px;padding:6px 8px;border-radius:8px}
 #panel input.wide{width:100%;flex:1 1 220px}
+#panel input[type=color]{width:38px;height:28px;padding:2px;border-radius:8px;cursor:pointer}
 #list{display:flex;flex-direction:column;gap:6px}
 .row{position:relative;display:flex;align-items:center;gap:8px;padding:4px 8px;min-height:var(--rh,0);background:#151a20;border:1px solid #222932;border-radius:10px;--a:0;--tint:transparent;cursor:pointer;user-select:none}
 .row::before{content:"";position:absolute;inset:0;border-radius:10px;pointer-events:none;background:var(--tint);opacity:var(--a,0);transition:opacity .3s linear}
@@ -40,7 +41,7 @@ button:hover{background:#232b35}
 .row.drag-on{box-shadow:0 8px 22px rgba(0,0,0,.6);outline:1px solid #3a4655}
 .row.drag-on .name,.row.drag-on .timer{opacity:.7}
 #panel select{background:#171b21;border:1px solid #262d36;border-radius:8px;padding:6px 8px;color:inherit;font:inherit}
-.name{flex:1;min-width:0;background:transparent;border:0;padding:9px 2px;outline:none;border-radius:6px;pointer-events:none;text-overflow:ellipsis}
+.name{flex:1;min-width:0;background:transparent;border:0;padding:9px 2px;outline:none;border-radius:6px;pointer-events:none;text-overflow:ellipsis;font-size:var(--nfs,15px);color:var(--ncol,#e6e8eb)}
 .name.editing{pointer-events:auto;background:#0b0e12;padding-left:8px;user-select:text}
 .timer{font-variant-numeric:tabular-nums;font-size:13px;color:#9aa4b2;min-width:50px;text-align:right}
 .timer:empty{display:none}
@@ -66,6 +67,8 @@ footer{position:fixed;bottom:0;left:0;right:0;padding:7px 14px;font-size:12px;co
   <label>порядок <select id="sortMode"><option value="name">А–Я</option><option value="name_desc">Я–А</option><option value="manual">вручную</option></select></label>
   <label>ширина, px <input id="w" type="number" min="360" max="2400" step="20"></label>
   <label>высота строки <input id="rh" type="number" min="0" max="96" step="2" title="0 — авто"></label>
+  <label>шрифт, px <input id="nfs" type="number" min="10" max="32" step="1"></label>
+  <label>цвет названия <input id="ncol" type="color"></label>
   <input id="sbUrl" class="wide" placeholder="Supabase URL: https://xxxx.supabase.co" autocomplete="off">
   <input id="sbKey" class="wide" placeholder="Supabase anon key" autocomplete="off">
   <button id="reset">Сбросить цвета</button>
@@ -77,7 +80,7 @@ footer{position:fixed;bottom:0;left:0;right:0;padding:7px 14px;font-size:12px;co
 (function(){
 "use strict";
 var K_ROWS="rst.rows.v1", K_CFG="rst.cfg.v1";
-var cfg=Object.assign({gm:30,rm:30,digits:false,w:760,rh:0,sort:"name",sbUrl:"",sbKey:""},read(K_CFG));
+var cfg=Object.assign({gm:30,rm:30,digits:false,w:760,rh:0,nfs:15,ncol:"#e6e8eb",sort:"name",sbUrl:"",sbKey:""},read(K_CFG));
 var rows=read(K_ROWS)||{};
 var els={}, offset=0, sse=null, errs=0, dirty={}, gone={}, pushing=false, again=false, lastSync=0, pullTimer=null;
 
@@ -362,14 +365,22 @@ function hdrs(extra){
 function rowToSb(r){return {id:r.id,name:r.name,state:r.state,expires_at:r.expiresAt,pos:r.pos||0,updated_at:r.updatedAt,deleted:false}}
 function sbToRow(x){var r=norm({id:x.id,name:x.name,state:x.state,expiresAt:x.expires_at,pos:x.pos,updatedAt:x.updated_at});r.deleted=!!x.deleted;return r}
 
+var tombs={};
+function dropRow(id,at){
+  if(at&&(!tombs[id]||at>tombs[id])) tombs[id]=at;
+  if(!rows[id]) return false;
+  delete rows[id]; dirty[id]=0; delete dirty[id];
+  return true;
+}
 function applyRows(list){
   if(!list||!list.length)return;
   list.forEach(function(x){
     var r=sbToRow(x), cur=rows[r.id];
     if(r.deleted){
-      if(!cur||r.updatedAt>=(cur.updatedAt||0)){delete rows[r.id];delete els[r.id]}
+      dropRow(r.id,r.updatedAt);
       return;
     }
+    if(tombs[r.id]&&tombs[r.id]>=r.updatedAt) return; /* не воскрешать удалённое */
     if(!cur||r.updatedAt>=(cur.updatedAt||0)) rows[r.id]=r;
   });
   saveRows(); render();
@@ -391,8 +402,8 @@ function scheduleSync(){
    .then(function(srv){
      var sv={}; (srv||[]).forEach(function(x){sv[x.id]=Number(x.updated_at)||0});
      var t=Date.now(), payload=[];
-     out.forEach(function(r){ if((r.updated_at||0)>=(sv[r.id]||0)) payload.push(r) });
-     del.forEach(function(id){ if(t>=(sv[id]||0)) payload.push({id:id,name:"",state:null,expires_at:null,updated_at:t,deleted:true}) });
+     out.forEach(function(r){ var u=Math.max(Number(r.updated_at)||0,(sv[r.id]||0)+1); if(u!==r.updated_at){ r.updated_at=u; if(rows[r.id]) rows[r.id].updatedAt=u } payload.push(r) });
+     del.forEach(function(id){ payload.push({id:id,name:"",state:null,expires_at:null,updated_at:Math.max(t,(sv[id]||0)+1),deleted:true}) });
      if(!payload.length){pushing=false;if(again)scheduleSync();return};
      return fetch(tbl(),{method:"POST",headers:hdrs({Prefer:"resolution=merge-duplicates,return=representation"}),body:JSON.stringify(payload)})
        .then(function(r){ if(!r.ok) throw 0; return r.json() })
@@ -415,16 +426,22 @@ function pull(){
     .catch(function(){ errs++; status("нет связи") });
 }
 
-var rtClient=null, rtCh=null;
+var rtClient=null, rtCh=null, rtSig="";
 function listen(){
   if(rtCh){try{rtClient&&rtClient.removeChannel(rtCh)}catch(e){} rtCh=null}
   if(!sbOn()){ status("локальный режим"); return }
   if(window.supabase){
     try{
-      if(!rtClient) rtClient=window.supabase.createClient(sbUrl(),cfg.sbKey);
+      var sig=sbUrl()+"|"+sbKey();
+      if(rtSig!==sig){ rtClient=window.supabase.createClient(sbUrl(),cfg.sbKey); rtSig=sig }
       rtCh=rtClient.channel("tables-sync")
         .on("postgres_changes",{event:"*",schema:"public",table:"tables"},function(p){
-          var x=p.new||p.old; if(x&&x.id) applyRows([x]);
+          if(p.eventType==="DELETE"){
+            var o=p.old||{};
+            if(o.id&&dropRow(o.id,Number(o.updated_at)||0)){ saveRows(); render() }
+            return;
+          }
+          var x=p.new; if(x&&x.id) applyRows([x]);
         })
         .subscribe(function(st){ if(st==="SUBSCRIBED") status("realtime: онлайн") });
     }catch(e){ rtCh=null }
@@ -477,9 +494,15 @@ function applyLook(){
   document.body.style.maxWidth=w+"px";
   var rh=Number(cfg.rh); if(!(rh>0)) rh=0; if(rh>96) rh=96;
   document.documentElement.style.setProperty("--rh",rh+"px");
+  var fs=Number(cfg.nfs); if(!(fs>=10)) fs=15; if(fs>32) fs=32;
+  document.documentElement.style.setProperty("--nfs",fs+"px");
+  var col=/^#[0-9a-f]{6}$/i.test(String(cfg.ncol||""))?String(cfg.ncol):"#e6e8eb";
+  document.documentElement.style.setProperty("--ncol",col);
 }
 bindCfg("gm","gm",true);bindCfg("rm","rm",true);
 bindCfg("w","w",true,360,2400);bindCfg("rh","rh",true,0,96,true);
+bindCfg("nfs","nfs",true,10,32);
+bindCfg("ncol","ncol",false);
 bindCfg("sbUrl","sbUrl",false);bindCfg("sbKey","sbKey",false);
 applyLook();
 var smEl=document.getElementById("sortMode");
