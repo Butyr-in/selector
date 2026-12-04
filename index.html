@@ -93,7 +93,7 @@ input.dup{border-color:#ef4444;box-shadow:0 0 0 2px rgba(239,68,68,.25);animatio
   <label>цвет названия <input id="ncol" type="color"></label>
   <label>жирность <select id="nfw"><option value="300">тонкий</option><option value="400">обычный</option><option value="500">средний</option><option value="600">плотный</option><option value="700">жирный</option><option value="800">очень жирный</option></select></label>
   <label>скрывать неактивные, мин <input id="staleMin" type="number" min="5" max="1440" step="5"></label>
-  <label><input id="snd" type="checkbox" style="width:auto"> звук при зелёном (alert.mp3)</label>
+  <label><input id="snd" type="checkbox" style="width:auto"> звук при зелёном (alert.mp3) — в том числе когда покрасил другой пользователь</label>
   <label><input id="blink" type="checkbox" style="width:auto"> мигание зелёных</label>
   <label>частота мигания, Гц <input id="bhz" type="number" min="0.2" max="5" step="0.1"></label>
   <input id="sbUrl" class="wide" placeholder="Supabase URL: https://xxxx.supabase.co" autocomplete="off">
@@ -622,7 +622,7 @@ function hdrs(extra){
 function rowToSb(r){return {id:r.id,name:r.name,state:r.state,expires_at:r.expiresAt,pos:r.pos||0,updated_at:r.updatedAt,deleted:false}}
 function sbToRow(x){var r=norm({id:x.id,name:x.name,state:x.state,expiresAt:x.expires_at,pos:x.pos,updatedAt:x.updated_at});r.deleted=!!x.deleted;return r}
 
-var tombs={};
+var tombs={}, firstData=false; /* первый ответ сервера получен */
 function dropRow(id,at){
   if(at&&(!tombs[id]||at>tombs[id])) tombs[id]=at;
   if(!rows[id]) return false;
@@ -634,11 +634,22 @@ function applyRows(list){
   list.forEach(function(x){
     var r=sbToRow(x), cur=rows[r.id];
     if(r.deleted){
+      sndStop(r.id);
       dropRow(r.id,r.updatedAt);
       return;
     }
     if(tombs[r.id]&&tombs[r.id]>=r.updatedAt) return; /* не воскрешать удалённое */
-    if(!cur||r.updatedAt>=(cur.updatedAt||0)){ if(cur&&cur.state==="green"&&r.state!=="green") sndStop(r.id); rows[r.id]=r }
+    if(!cur||r.updatedAt>=(cur.updatedAt||0)){
+      if(cur){
+        /* цвет сменился на другом устройстве/у другого пользователя */
+        if(cur.state==="green"&&r.state!=="green") sndStop(r.id);
+        if(cur.state!=="green"&&r.state==="green") sndPlay(r.id);
+      }else if(r.state==="green"&&firstData){
+        /* новый стол сразу зелёный — уведомляем, но не на первой загрузке списка */
+        sndPlay(r.id);
+      }
+      rows[r.id]=r;
+    }
   });
   saveRows(); render();
 }
@@ -679,7 +690,7 @@ function pull(){
   if(!sbOn())return Promise.resolve();
   return fetch(tbl()+"?select=*",{headers:hdrs(),cache:"no-store"})
     .then(function(r){ if(!r.ok) throw 0; return r.json() })
-    .then(function(list){ errs=0; applyRows(list) })
+    .then(function(list){ errs=0; applyRows(list); firstData=true })
     .catch(function(){ errs++; status("нет связи") });
 }
 
@@ -695,6 +706,7 @@ function listen(){
         .on("postgres_changes",{event:"*",schema:"public",table:"tables"},function(p){
           if(p.eventType==="DELETE"){
             var o=p.old||{};
+            if(o.id) sndStop(o.id);
             if(o.id&&dropRow(o.id,Number(o.updated_at)||0)){ saveRows(); render() }
             return;
           }
