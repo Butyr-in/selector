@@ -21,6 +21,7 @@ button:hover{background:#232b35}
 #staleBtn,#onlyBtn{flex:0 0 auto;padding:10px 10px;font-size:15px;line-height:1;color:#8b95a1}
 #staleBtn.on,#onlyBtn.on{color:#9fd8a4;border-color:#33543c;background:#1a2a20}
 .chip{display:none;flex:0 0 auto;padding:10px 9px;font-size:13px;line-height:1;color:#e6e8eb;background:#243040;border:1px solid #3a4655;border-radius:10px;cursor:pointer;letter-spacing:.5px}
+.chip.byp,#onlyBtn.byp{border-style:dashed;border-color:#7a6a3a;color:#e8cf8a}
 .chip.on{display:inline-block}
 #sortBtn.manual{color:#8b95a1}
 #sortBtn.az{color:#9fd8a4;border-color:#33543c;background:#1a2a20}
@@ -76,7 +77,7 @@ input.dup{border-color:#ef4444;box-shadow:0 0 0 2px rgba(239,68,68,.25);animatio
   <button id="pipBtn" title="компактное окно">⧉</button>
   <button id="staleBtn" title="скрыть неактивные">◔</button>
   <button id="onlyBtn" title="показать только столы с цветом">◉</button>
-  <button id="letterChip" class="chip" title="фильтр по букве — пробел или Esc, чтобы снять"></button>
+  <button id="letterChip" class="chip" title="фильтр по букве (в режиме «только с цветом» показывает все столы на букву) — пробел или Esc, чтобы снять"></button>
   <button id="cfgBtn" title="настройки">⚙</button>
 </header>
 <div id="panel">
@@ -101,7 +102,7 @@ input.dup{border-color:#ef4444;box-shadow:0 0 0 2px rgba(239,68,68,.25);animatio
   <button id="reset">Сбросить цвета</button>
 </div>
 <div id="list"></div>
-<footer><span id="st">…</span><span id="hint">⠿ — тащить; клик — цвет; ПКМ — снять; буква — фильтр; пробел — все; удержание — название</span></footer>
+<footer><span id="st">…</span><span id="hint">⠿ — тащить; клик — цвет; ПКМ — снять; буква — фильтр (в режиме ◉ показывает все столы на букву); пробел — все; удержание — название</span></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>
 (function(){
@@ -268,7 +269,12 @@ function passLetter(r){
   }
   return false;
 }
-function passColor(r){ return !cfg.onlyColored || !!(r&&r.state) }
+function passColor(r){
+  /* в режиме «только с цветом» нажатая буква приоткрывает фильтр:
+     показываем все столы на эту букву, чтобы неокрашенные можно было красить */
+  if(letterFilter) return true;
+  return !cfg.onlyColored || !!(r&&r.state)
+}
 function passStale(id,r){
   if(!cfg.hideStale) return true;
   var mins=Number(cfg.staleMin); if(!(mins>=1)) mins=60;
@@ -323,10 +329,13 @@ function onLetterKey(e){
 }
 function syncFilterUI(){
   var m=document.getElementById("letterChip");
+  var byp=!!(cfg.onlyColored&&letterFilter);
   if(m){
-    if(letterFilter){ m.textContent=letterLabel()+" ✕"; m.classList.add("on") }
-    else { m.textContent=""; m.classList.remove("on") }
+    if(letterFilter){ m.textContent=letterLabel()+" ✕"; m.classList.add("on"); m.classList.toggle("byp",byp) }
+    else { m.textContent=""; m.classList.remove("on"); m.classList.remove("byp") }
   }
+  var ob=document.getElementById("onlyBtn");
+  if(ob) ob.classList.toggle("byp",byp);
   if(pipDoc){
     var c=pipDoc.getElementById("cletter");
     if(c){
@@ -351,15 +360,17 @@ function syncOnlyUI(){
   var b=document.getElementById("onlyBtn");
   if(b){
     b.classList.toggle("on",!!cfg.onlyColored);
-    b.title=cfg.onlyColored?"показаны только столы с цветом — нажмите, чтобы показать все":"показать только столы с цветом";
+    b.classList.toggle("byp",!!(cfg.onlyColored&&letterFilter));
+    b.title=cfg.onlyColored?((letterFilter)?("только с цветом — буква «"+letterLabel()+"» приоткрывает фильтр, нажмите, чтобы снять букву"):"показаны только столы с цветом — нажмите, чтобы показать все"):"показать только столы с цветом";
   }
   if(pipDoc){
     var c=pipDoc.getElementById("conly");
-    if(c) c.className="csort"+(cfg.onlyColored?" on":"");
+    if(c){ c.className="csort"+(cfg.onlyColored?" on":"")+((cfg.onlyColored&&letterFilter)?" byp":"");
+      c.title=cfg.onlyColored?((letterFilter)?("только с цветом — буква «"+letterLabel()+"» приоткрывает фильтр"):"показаны только столы с цветом — нажмите, чтобы показать все"):"показать только столы с цветом" }
   }
 }
 function toggleOnly(){
-  cfg.onlyColored=!cfg.onlyColored; saveCfg(); syncOnlyUI(); render(); renderCompact();
+  cfg.onlyColored=!cfg.onlyColored; saveCfg(); syncOnlyUI(); syncFilterUI(); render(); renderCompact();
 }
 function toggleStale(){
   cfg.hideStale=!cfg.hideStale; saveCfg(); syncStaleUI(); render(); renderCompact();
@@ -987,6 +998,7 @@ function pipCss(){
     ".sugg b{display:block;padding:5px 7px;cursor:pointer;color:#cfd6df;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:400}",
     ".sugg b.on,.sugg b:hover{background:#243040;color:#fff}",
     ".sugg i{display:block;padding:5px 7px;font-style:normal;color:#ef4444;background:#2a1416;border-bottom:1px solid #3a1a1d;font-size:10px}",
+    ".csort.byp{border-style:dashed;border-color:#7a6a3a;color:#e8cf8a}",
     ".csort{flex:0 0 auto;background:#1b2129;border:1px solid #2a323c;border-radius:7px;color:#8b95a1;padding:3px 5px;cursor:pointer;font-family:inherit;font-size:10px;line-height:1;letter-spacing:.3px}",
     ".csort.on{color:#9fd8a4;border-color:#33543c;background:#1a2a20}",
     ".cempty{color:#5b6673;font-size:12px;padding:8px 4px}",
