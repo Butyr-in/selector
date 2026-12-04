@@ -93,7 +93,7 @@ input.dup{border-color:#ef4444;box-shadow:0 0 0 2px rgba(239,68,68,.25);animatio
   <label>цвет названия <input id="ncol" type="color"></label>
   <label>жирность <select id="nfw"><option value="300">тонкий</option><option value="400">обычный</option><option value="500">средний</option><option value="600">плотный</option><option value="700">жирный</option><option value="800">очень жирный</option></select></label>
   <label>скрывать неактивные, мин <input id="staleMin" type="number" min="5" max="1440" step="5"></label>
-  <label><input id="snd" type="checkbox" style="width:auto"> звук при зелёном (alert.mp3) — в том числе когда покрасил другой пользователь</label>
+  <label><input id="snd" type="checkbox" style="width:auto"> звук при зелёном (alert.mp3) — только когда стол покрасил другой пользователь</label>
   <label><input id="blink" type="checkbox" style="width:auto"> мигание зелёных</label>
   <label>частота мигания, Гц <input id="bhz" type="number" min="0.2" max="5" step="0.1"></label>
   <input id="sbUrl" class="wide" placeholder="Supabase URL: https://xxxx.supabase.co" autocomplete="off">
@@ -466,7 +466,10 @@ function onDragEnd(){
   reorderTo(ids);
 }
 
-/* ---------- звук: alert.mp3 на зелёный, обрыв при красном ---------- */
+/* ---------- звук: alert.mp3, только когда зелёный поставил другой пользователь; обрыв при красном ---------- */
+var selfGreen={}; /* id -> время, до которого свой зелёный не озвучиваем */
+function markSelfGreen(id){ if(id) selfGreen[id]=Date.now()+60000 }
+function ownGreen(id){ return !!(selfGreen[id]&&selfGreen[id]>Date.now()) }
 var AU={}, beepCtx=null;
 function beep(){
   try{
@@ -511,7 +514,9 @@ function cycle(id){
   var r=rows[id]; if(!r)return;
   r.state = r.state==="green"?"red":"green";
   r.expiresAt = r.state?now()+dur(r.state):null;
-  if(r.state==="green") sndPlay(id); else sndStop(id);
+  /* свой зелёный не озвучиваем: звук только для чужих покрасок */
+  sndStop(id);
+  if(r.state==="green") markSelfGreen(id);
   markActive(id); touch(r); render();
 }
 function clearState(id){
@@ -643,7 +648,10 @@ function applyRows(list){
       if(cur){
         /* цвет сменился на другом устройстве/у другого пользователя */
         if(cur.state==="green"&&r.state!=="green") sndStop(r.id);
-        if(cur.state!=="green"&&r.state==="green") sndPlay(r.id);
+        if(cur.state!=="green"&&r.state==="green"){
+          if(ownGreen(r.id)) delete selfGreen[r.id]; /* это эхо нашей же покраски — тихо */
+          else sndPlay(r.id);                      /* покрасил другой пользователь — звук */
+        }
       }else if(r.state==="green"&&firstData){
         /* новый стол сразу зелёный — уведомляем, но не на первой загрузке списка */
         sndPlay(r.id);
