@@ -94,7 +94,7 @@ input.dup{border-color:#ef4444;box-shadow:0 0 0 2px rgba(239,68,68,.25);animatio
   <label>жирность <select id="nfw"><option value="300">тонкий</option><option value="400">обычный</option><option value="500">средний</option><option value="600">плотный</option><option value="700">жирный</option><option value="800">очень жирный</option></select></label>
   <label>скрывать неактивные, мин <input id="staleMin" type="number" min="5" max="1440" step="5"></label>
   <label><input id="snd" type="checkbox" style="width:auto"> звук при зелёном (alert.mp3) — только когда стол покрасил другой пользователь</label>
-  <label><input id="blink" type="checkbox" style="width:auto"> мигание зелёных</label>
+  <label><input id="blink" type="checkbox" style="width:auto"> мигание зелёных — только когда покрасил другой пользователь</label>
   <label>частота мигания, Гц <input id="bhz" type="number" min="0.2" max="5" step="0.1"></label>
   <input id="sbUrl" class="wide" placeholder="Supabase URL: https://xxxx.supabase.co" autocomplete="off">
   <input id="sbKey" class="wide" placeholder="Supabase anon key" autocomplete="off">
@@ -470,6 +470,25 @@ function onDragEnd(){
 var selfGreen={}; /* id -> время, до которого свой зелёный не озвучиваем */
 function markSelfGreen(id){ if(id) selfGreen[id]=Date.now()+60000 }
 function ownGreen(id){ return !!(selfGreen[id]&&selfGreen[id]>Date.now()) }
+/* id зелёных, поставленных нами: такие строки не мигают (мигание — только для чужих покрасок) */
+var myGreen={}, K_MYG="rst.mygreen.v1";
+function myGreenSave(){ try{ localStorage.setItem(K_MYG,JSON.stringify(myGreen)) }catch(e){} }
+function myGreenLoad(){
+  try{
+    var o=JSON.parse(localStorage.getItem(K_MYG)||"{}");
+    if(o&&typeof o==="object") for(var k in o) if(o[k]) myGreen[k]=Number(o[k])||0;
+  }catch(e){}
+}
+function markMyGreen(id,exp){ if(!id) return; myGreen[id]=Number(exp)||(now()+86400000); myGreenSave() }
+function unmarkMyGreen(id){ if(id&&myGreen[id]){ delete myGreen[id]; myGreenSave() } }
+function isMyGreen(id){
+  if(!id) return false;
+  var e=myGreen[id]; if(!e) return false;
+  if(e<=now()){ delete myGreen[id]; myGreenSave(); return false }
+  return true;
+}
+function clearMyGreen(){ myGreen={}; myGreenSave() }
+myGreenLoad();
 var AU={}, beepCtx=null;
 function beep(){
   try{
@@ -516,18 +535,18 @@ function cycle(id){
   r.expiresAt = r.state?now()+dur(r.state):null;
   /* свой зелёный не озвучиваем: звук только для чужих покрасок */
   sndStop(id);
-  if(r.state==="green") markSelfGreen(id);
+  if(r.state==="green"){ markSelfGreen(id); markMyGreen(id,r.expiresAt) } else unmarkMyGreen(id);
   markActive(id); touch(r); render();
 }
 function clearState(id){
   var r=rows[id]; if(!r||!r.state)return;
-  r.state=null; r.expiresAt=null; sndStop(id); markActive(id); touch(r); render();
+  r.state=null; r.expiresAt=null; sndStop(id); unmarkMyGreen(id); markActive(id); touch(r); render();
 }
 function resetTimer(id){
   var r=rows[id]; if(!r||!r.state)return;
   r.expiresAt=now()+dur(r.state); touch(r); render();
 }
-function removeRow(id){sndStop(id);delete AU[id];delete rows[id];gone[id]=1;delete dirty[id];if(touchAt[id]){delete touchAt[id];saveTouch()}saveRows();render();scheduleSync()}
+function removeRow(id){sndStop(id);unmarkMyGreen(id);delete AU[id];delete rows[id];gone[id]=1;delete dirty[id];if(touchAt[id]){delete touchAt[id];saveTouch()}saveRows();render();scheduleSync()}
 function nameTaken(name,exceptId){
   var n=String(name||"").trim().toLowerCase(); if(!n) return false;
   for(var k in rows){ if(k===exceptId) continue; if(String(rows[k].name||"").trim().toLowerCase()===n) return true }
@@ -555,7 +574,7 @@ function addRow(name,srcEl){
 /* ---------- тик ---------- */
 function paintRow(el,state,a){
   var g=el.classList.contains("grp")?1:0;
-  var bl=!!(state==="green"&&cfg.blink);
+  var bl=!!(state==="green"&&cfg.blink&&!isMyGreen(el.dataset.id));
   var k=(state||"-")+"|"+a.toFixed(2)+"|"+g+"|"+(bl?1:0);
   if(el._pk===k) return;
   el._pk=k;
@@ -593,7 +612,7 @@ function tick(){
         paintRow(el,r.state,Math.max(0,Math.min(1,rem/total)));
         if(cfg.digits) txt=fmt(rem);
       }else{
-        r.state=null; r.expiresAt=null; sndStop(r.id||id); touch(r);
+        r.state=null; r.expiresAt=null; sndStop(r.id||id); unmarkMyGreen(id); touch(r);
         paintRow(el,null,0);
       }
     }else{
@@ -639,7 +658,7 @@ function applyRows(list){
   list.forEach(function(x){
     var r=sbToRow(x), cur=rows[r.id];
     if(r.deleted){
-      sndStop(r.id);
+      sndStop(r.id); unmarkMyGreen(r.id);
       dropRow(r.id,r.updatedAt);
       return;
     }
@@ -647,14 +666,14 @@ function applyRows(list){
     if(!cur||r.updatedAt>=(cur.updatedAt||0)){
       if(cur){
         /* цвет сменился на другом устройстве/у другого пользователя */
-        if(cur.state==="green"&&r.state!=="green") sndStop(r.id);
+        if(cur.state==="green"&&r.state!=="green"){ sndStop(r.id); unmarkMyGreen(r.id) }
         if(cur.state!=="green"&&r.state==="green"){
-          if(ownGreen(r.id)) delete selfGreen[r.id]; /* это эхо нашей же покраски — тихо */
-          else sndPlay(r.id);                      /* покрасил другой пользователь — звук */
+          if(ownGreen(r.id)) delete selfGreen[r.id];      /* эхо нашей же покраски — тихо */
+          else if(!isMyGreen(r.id)){ unmarkMyGreen(r.id); sndPlay(r.id) } /* покрасил другой: звук + мигание */
         }
       }else if(r.state==="green"&&firstData){
         /* новый стол сразу зелёный — уведомляем, но не на первой загрузке списка */
-        sndPlay(r.id);
+        if(!isMyGreen(r.id)){ unmarkMyGreen(r.id); sndPlay(r.id) }
       }
       rows[r.id]=r;
     }
@@ -928,7 +947,7 @@ var grpEl=document.getElementById("grp");
 if(grpEl){ grpEl.checked=!!cfg.grp; grpEl.addEventListener("change",function(){cfg.grp=grpEl.checked;saveCfg();render()}) }
 document.getElementById("reset").addEventListener("click",function(){
   if(!confirm("Сбросить все цвета и таймеры?"))return;
-  sndStopAll();
+  sndStopAll(); clearMyGreen();
   for(var id in rows){ if(rows[id].state){rows[id].state=null;rows[id].expiresAt=null;touch(rows[id])} }
   render();
 });
@@ -1131,7 +1150,7 @@ function tickCompact(t){
     }
     var st=(r.state && a>0)?r.state:null;
     var gq=el.classList.contains("grp")?1:0;
-    var cbl=!!(st==="green"&&cfg.blink);
+    var cbl=!!(st==="green"&&cfg.blink&&!isMyGreen(id));
     var key=(st||"-")+"|"+a.toFixed(2)+"|"+gq+"|"+(cbl?1:0);
     if(el._pk!==key){
       el._pk=key;
