@@ -41,8 +41,11 @@ button:hover{background:#232b35}
 .row{touch-action:manipulation}
 @keyframes rblink{0%,49.99%{opacity:var(--a,0)}50%,100%{opacity:calc(var(--a,0)*.1)}}
 .row.blink::before{animation:rblink var(--bdur,700ms) linear infinite}
-.row.kept{box-shadow:inset 3px 0 0 #7a6a3a}
-.row.kept .name{opacity:.85}
+.drag{flex:0 0 auto;width:20px;height:100%;min-height:28px;padding:0;margin:0;background:transparent;border:0;color:#46515e;font-size:15px;line-height:1;cursor:grab;touch-action:none;border-radius:6px}
+.drag:hover{color:#8b97a6}
+.drag:active{cursor:grabbing}
+.row.drag-on{box-shadow:0 8px 22px rgba(0,0,0,.6);outline:1px solid #3a4655;z-index:2}
+.row.drag-on .name,.row.drag-on .timer{opacity:.7}
 #panel select{background:#171b21;border:1px solid #262d36;border-radius:8px;padding:6px 8px;color:inherit;font:inherit}
 .nwrap{flex:1;min-width:0;display:flex;border-radius:7px}
 .name{flex:1;min-width:0;background:transparent;border:0;padding:9px 2px;outline:none;border-radius:7px;pointer-events:none;text-overflow:ellipsis;font-size:var(--nfs,15px);color:var(--ncol,#e6e8eb);font-weight:var(--nfw,400)}
@@ -74,7 +77,7 @@ input.dup{border-color:#ef4444;box-shadow:0 0 0 2px rgba(239,68,68,.25);animatio
   <button id="pipBtn" title="компактное окно">⧉</button>
   <button id="staleBtn" title="скрыть неактивные">◔</button>
   <button id="onlyBtn" title="показать только столы с цветом">◉</button>
-  <button id="letterChip" class="chip" title="поиск по первым буквам названия — Backspace убирает букву, пробел или Esc сбрасывают"></button>
+  <button id="letterChip" class="chip" title="фильтр по букве (в режиме «только с цветом» показывает все столы на букву) — пробел или Esc, чтобы снять"></button>
   <button id="cfgBtn" title="настройки">⚙</button>
 </header>
 <div id="panel">
@@ -82,7 +85,7 @@ input.dup{border-color:#ef4444;box-shadow:0 0 0 2px rgba(239,68,68,.25);animatio
   <label>красный, мин <input id="rm" type="number" min="1" step="1"></label>
   <label><input id="digits" type="checkbox" style="width:auto"> показывать цифры</label>
   <label><input id="grp" type="checkbox" style="width:auto"> линия между буквами</label>
-  <label>порядок <select id="sortMode"><option value="name">А–Я</option><option value="name_desc">Я–А</option><option value="recent">свежие сверху</option></select></label>
+  <label>порядок <select id="sortMode"><option value="name">А–Я</option><option value="name_desc">Я–А</option><option value="recent">свежие сверху</option><option value="manual">вручную</option></select></label>
   <label>ширина, px <input id="w" type="number" min="360" max="2400" step="20"></label>
   <label>высота строки <input id="rh" type="number" min="0" max="96" step="2" title="0 — авто"></label>
   <label>компакт ширина <input id="cw" type="number" min="200" max="700" step="10"></label>
@@ -91,9 +94,7 @@ input.dup{border-color:#ef4444;box-shadow:0 0 0 2px rgba(239,68,68,.25);animatio
   <label>цвет названия <input id="ncol" type="color"></label>
   <label>жирность <select id="nfw"><option value="300">тонкий</option><option value="400">обычный</option><option value="500">средний</option><option value="600">плотный</option><option value="700">жирный</option><option value="800">очень жирный</option></select></label>
   <label>скрывать неактивные, мин <input id="staleMin" type="number" min="5" max="1440" step="5"></label>
-  <label>букв в поиске по клавишам <input id="ltr" type="number" min="1" max="4" step="1"></label>
-  <label><input id="cap" type="checkbox" style="width:auto"> названия с заглавной буквы</label>
-  <label><input id="snd" type="checkbox" style="width:auto"> звук (alert.mp3) — свой клик по зелёному и любые изменения от других пользователей</label>
+  <label><input id="snd" type="checkbox" style="width:auto"> звук при зелёном (alert.mp3) — только когда стол покрасил другой пользователь</label>
   <label><input id="blink" type="checkbox" style="width:auto"> мигание зелёных — только когда покрасил другой пользователь</label>
   <label>частота мигания, Гц <input id="bhz" type="number" min="0.2" max="5" step="0.1"></label>
   <input id="sbUrl" class="wide" placeholder="Supabase URL: https://xxxx.supabase.co" autocomplete="off">
@@ -101,16 +102,16 @@ input.dup{border-color:#ef4444;box-shadow:0 0 0 2px rgba(239,68,68,.25);animatio
   <button id="reset">Сбросить цвета</button>
 </div>
 <div id="list"></div>
-<footer><span id="st">…</span><span id="hint">клик — зелёный; ПКМ — красный / снять; буквы — поиск по началу, Backspace — убрать букву; Esc — сброс; удержание — название</span></footer>
+<footer><span id="st">…</span><span id="hint">⠿ — тащить; клик — цвет; ПКМ — снять; буква — фильтр (в режиме ◉ показывает все столы на букву); пробел — все; удержание — название</span></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>
 (function(){
 "use strict";
 var K_ROWS="rst.rows.v1", K_CFG="rst.cfg.v1", K_TOUCH="rst.touch.v1";
-var cfg=Object.assign({gm:30,rm:30,digits:false,w:760,rh:0,cw:260,ch:560,nfs:15,ncol:"#e6e8eb",nfw:400,sort:"name",staleMin:60,hideStale:false,onlyColored:false,grp:true,sound:false,blink:true,bhz:1.5,ltr:1,cap:false,sbUrl:"",sbKey:""},read(K_CFG));
+var cfg=Object.assign({gm:30,rm:30,digits:false,w:760,rh:0,cw:260,ch:560,nfs:15,ncol:"#e6e8eb",nfw:400,sort:"name",staleMin:60,hideStale:false,onlyColored:false,grp:true,sound:false,blink:true,bhz:1.5,sbUrl:"",sbKey:""},read(K_CFG));
 var rows=read(K_ROWS)||{};
 var touchAt=read(K_TOUCH)||{};
-var pendAt={}, letters=[], lCons=0, keepVis={}, cq=null, sayT=null;
+var pendAt={}, letterFilter=null, cq=null, sayT=null;
 var els={}, offset=0, sse=null, errs=0, dirty={}, gone={}, pushing=false, again=false, lastSync=0, pullTimer=null;
 
 function read(k){try{var s=localStorage.getItem(k);return s?JSON.parse(s):null}catch(e){return null}}
@@ -172,12 +173,6 @@ function makeRow(id){
   });
   inp.addEventListener("blur",function(){
     inp.classList.remove("editing");
-    if(rows[id]&&cfg.cap){
-      var cv=capName(inp.value);
-      if(cv!==inp.value||cv!==rows[id].name){
-        inp.value=cv; rows[id].name=cv; rows[id].updatedAt=now(); dirty[id]=1; saveRows(); scheduleSync();
-      }
-    }
     if(rows[id]&&nameTaken(rows[id].name,id)){
       var prev=(inp._prev!=null?inp._prev:rows[id].name);
       rows[id].name=prev; inp.value=prev; rows[id].updatedAt=now(); dirty[id]=1; saveRows(); scheduleSync();
@@ -186,6 +181,17 @@ function makeRow(id){
     render();
   });
   inp.addEventListener("keydown",function(e){if(e.key==="Enter")inp.blur();if(e.key==="Escape"){if(rows[id])inp.value=rows[id].name;inp.blur()}});
+  var grip=document.createElement("button");
+  grip.className="drag"; grip.type="button"; grip.textContent="⠿";
+  grip.title="перетащить · ↑↓ с клавиатуры";
+  grip.setAttribute("aria-label","переместить стол");
+  grip.addEventListener("pointerdown",function(e){e.stopPropagation();onDragStart(e,id,el,grip)});
+  grip.addEventListener("click",function(e){e.stopPropagation();e.preventDefault()});
+  grip.addEventListener("keydown",function(e){
+    if(e.key==="ArrowUp"){e.preventDefault();e.stopPropagation();moveBy(id,-1)}
+    else if(e.key==="ArrowDown"){e.preventDefault();e.stopPropagation();moveBy(id,1)}
+  });
+  el.appendChild(grip);
   var nwrap=document.createElement("div");
   nwrap.className="nwrap";
   nwrap.appendChild(inp);
@@ -200,7 +206,7 @@ function makeRow(id){
     if(e.target===d)return;
     if(el.dataset.hold==="1"){el.dataset.hold="";return}
     if(e.target===inp&&inp.classList.contains("editing"))return;
-    paintGreen(id);
+    cycle(id);
   });
 
   var hold=null, touchLast=false;
@@ -209,7 +215,7 @@ function makeRow(id){
     e.preventDefault();
     if(touchLast){ if(!inp.classList.contains("editing")) startEdit(id); return; } /* тач: долгое нажатие = правка */
     if(e.target===inp&&inp.classList.contains("editing")) return;
-    paintRedToggle(id);
+    clearState(id);
   });
 
   el.addEventListener("pointerdown",function(e){
@@ -244,37 +250,30 @@ function keyLetter(e){
   if(m) return {c:m[1],ru:null};
   return null;
 }
-function letMax(){ var n=Math.round(Number(cfg.ltr)); if(!(n>=1)) n=1; if(n>4) n=4; return n }
 function letterLabel(){
-  if(!letters.length) return "";
-  return letters.map(function(L){ return String(L.ru||L.c).toUpperCase() }).join("");
+  if(!letterFilter) return "";
+  var s=letterFilter.c.toUpperCase();
+  if(letterFilter.ru&&letterFilter.ru!==letterFilter.c) s+="/"+letterFilter.ru.toUpperCase();
+  return s;
 }
 function passLetter(r){
-  if(!letters.length) return true;
+  if(!letterFilter) return true;
   var n=String(r.name||"").trim().toLowerCase();
   if(!n) return false;
-  var starts=[0];
-  for(var i=1;i<n.length;i++){
-    if(!/[0-9a-zа-яё]/i.test(n.charAt(i-1))&&/[0-9a-zа-яё]/i.test(n.charAt(i))) starts.push(i);
-  }
-  for(var s=0;s<starts.length;s++){
-    var p=starts[s], ok=true;
-    for(var j=0;j<letters.length;j++){
-      var t=n.charAt(p+j);
-      if(!t){ ok=false; break }
-      var L=letters[j];
-      if(t!==L.c&&!(L.ru&&t===L.ru)){ ok=false; break }
-    }
-    if(ok) return true;
+  var c=letterFilter.c, ru=letterFilter.ru;
+  function hit(t){ return t.charAt(0)===c||(!!ru&&t.charAt(0)===ru) }
+  if(hit(n)) return true;
+  var parts=n.split(/[^0-9a-zа-яё]+/i);
+  for(var i=1;i<parts.length;i++){
+    if(parts[i]&&hit(parts[i])) return true;
   }
   return false;
 }
 function passColor(r){
-  /* в режиме «только с цветом» нажатые буквы приоткрывают фильтр, а только что
-     потерявший цвет стол остаётся видимым до Esc или смены фокуса окна */
-  if(letters.length) return true;
-  if(!cfg.onlyColored) return true;
-  return !!(r&&(r.state||keepVis[r.id]))
+  /* в режиме «только с цветом» нажатая буква приоткрывает фильтр:
+     показываем все столы на эту букву, чтобы неокрашенные можно было красить */
+  if(letterFilter) return true;
+  return !cfg.onlyColored || !!(r&&r.state)
 }
 function passStale(id,r){
   if(!cfg.hideStale) return true;
@@ -302,64 +301,45 @@ function compactSay(msg){
 function emptyText(){
   if(!Object.keys(rows).length) return "Пусто. Добавьте стол сверху.";
   if(cq) return "Нет столов на «"+cq+"»";
-  if(letters.length) return "Нет столов на «"+letterLabel()+"»";
+  if(letterFilter) return "Нет столов на «"+letterLabel()+"»";
   if(cfg.onlyColored) return "Нет столов с цветом";
   if(cfg.hideStale) return "Нет активных за "+Math.round(Number(cfg.staleMin)||60)+" мин";
   return "Ничего не найдено";
 }
-function clearLetters(){
-  if(!letters.length&&!lCons) return;
-  letters=[]; lCons=0;
-  syncFilterUI(); render(); renderCompact();
-}
-function resetSearch(){ if(letters.length&&!lCons) lCons=1 }
-function clearKeep(){
-  var any=false;
-  for(var k in keepVis){ delete keepVis[k]; any=true }
-  if(any){ render(); renderCompact() }
+function setLetter(L){
+  if(!L&&!letterFilter) return;
+  if(L&&letterFilter&&L.c===letterFilter.c&&L.ru===letterFilter.ru) return;
+  letterFilter=L;
+  syncFilterUI();
+  render();
+  renderCompact();
 }
 function onLetterKey(e){
   var t=e.target;
   if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.tagName==="SELECT"||t.isContentEditable)) return;
   if(e.code==="Space"||e.key===" "){
-    if(letters.length||cq){ e.preventDefault(); setCq(null); clearLetters() }
+    if(letterFilter||cq){ e.preventDefault(); setLetter(null); setCq(null) }
     return;
   }
-  if(e.key==="Escape"){
-    if(letters.length||cq){ setCq(null); clearLetters() }
-    clearKeep();
-    return;
-  }
-  if(e.key==="Backspace"){
-    if(letters.length){ e.preventDefault(); letters.pop(); lCons=0; syncFilterUI(); render(); renderCompact() }
-    return;
-  }
+  if(e.key==="Escape"){ if(letterFilter) setLetter(null); if(cq) setCq(null); return }
   var L=keyLetter(e);
   if(!L) return;
   e.preventDefault();
-  if(lCons||letters.length>=letMax()) letters=[];
-  lCons=0;
-  letters.push(L);
-  syncFilterUI(); render(); renderCompact();
+  setLetter(L);
 }
 function syncFilterUI(){
   var m=document.getElementById("letterChip");
-  var byp=!!(cfg.onlyColored&&letters.length);
+  var byp=!!(cfg.onlyColored&&letterFilter);
   if(m){
-    if(letters.length){
-      m.textContent=letterLabel()+" ✕"; m.classList.add("on"); m.classList.toggle("byp",byp);
-      m.title="поиск по началу: «"+letterLabel()+"» — Backspace убирает букву, Esc сбрасывает";
-    }else{
-      m.textContent=""; m.classList.remove("on"); m.classList.remove("byp");
-      m.title="поиск по первым буквам названия — Backspace убирает букву, пробел или Esc сбрасывают";
-    }
+    if(letterFilter){ m.textContent=letterLabel()+" ✕"; m.classList.add("on"); m.classList.toggle("byp",byp) }
+    else { m.textContent=""; m.classList.remove("on"); m.classList.remove("byp") }
   }
   var ob=document.getElementById("onlyBtn");
   if(ob) ob.classList.toggle("byp",byp);
   if(pipDoc){
     var c=pipDoc.getElementById("cletter");
     if(c){
-      var lbl=letters.length?letterLabel():(cq?(cq+" ✕"):"");
+      var lbl=letterFilter?letterLabel():(cq?(cq+" ✕"):"");
       if(lbl){ c.textContent=lbl; c.style.display="inline-block" }
       else { c.textContent=""; c.style.display="none" }
     }
@@ -377,15 +357,16 @@ function syncStaleUI(){
   }
 }
 function syncOnlyUI(){
-  var byp=!!(cfg.onlyColored&&letters.length);
-  var t=cfg.onlyColored
-    ?(letters.length?("только с цветом — буквы «"+letterLabel()+"» приоткрывают фильтр"):"показаны только столы с цветом — нажмите, чтобы показать все")
-    :"показать только столы с цветом";
   var b=document.getElementById("onlyBtn");
-  if(b){ b.classList.toggle("on",!!cfg.onlyColored); b.classList.toggle("byp",byp); b.title=t }
+  if(b){
+    b.classList.toggle("on",!!cfg.onlyColored);
+    b.classList.toggle("byp",!!(cfg.onlyColored&&letterFilter));
+    b.title=cfg.onlyColored?((letterFilter)?("только с цветом — буква «"+letterLabel()+"» приоткрывает фильтр, нажмите, чтобы снять букву"):"показаны только столы с цветом — нажмите, чтобы показать все"):"показать только столы с цветом";
+  }
   if(pipDoc){
     var c=pipDoc.getElementById("conly");
-    if(c){ c.className="csort"+(cfg.onlyColored?" on":"")+(byp?" byp":""); c.title=t }
+    if(c){ c.className="csort"+(cfg.onlyColored?" on":"")+((cfg.onlyColored&&letterFilter)?" byp":"");
+      c.title=cfg.onlyColored?((letterFilter)?("только с цветом — буква «"+letterLabel()+"» приоткрывает фильтр"):"показаны только столы с цветом — нажмите, чтобы показать все"):"показать только столы с цветом" }
   }
 }
 function toggleOnly(){
@@ -395,6 +376,7 @@ function toggleStale(){
   cfg.hideStale=!cfg.hideStale; saveCfg(); syncStaleUI(); render(); renderCompact();
 }
 function render(){
+  if(dragEl) return;
   var q=searchEl.value.trim().toLowerCase();
   var ids=Object.keys(rows).sort(orderCmp);
   var shown=0, prevG=null;
@@ -422,11 +404,12 @@ function render(){
 }
 
 /* ---------- порядок ---------- */
-function rowRank(r){ return r&&r.state==="green"?0:(r&&r.state==="red"?1:2) }
 function orderCmp(a,b){
   if(!rows[a]||!rows[b]) return 0;
-  var ra=rowRank(rows[a]), rb=rowRank(rows[b]);
-  if(ra!==rb) return ra-rb;
+  if(cfg.sort==="manual"){
+    var pa=Number(rows[a].pos)||0, pb=Number(rows[b].pos)||0;
+    if(pa!==pb) return pa-pb;
+  }
   if(cfg.sort==="recent"){
     var ta=Number(touchAt[a])||0, tb=Number(touchAt[b])||0;
     if(ta!==tb) return tb-ta;
@@ -434,16 +417,70 @@ function orderCmp(a,b){
   var c=nat(rows[a].name,rows[b].name);
   return cfg.sort==="name_desc"?-c:c;
 }
-/* ---------- звук: alert.mp3 — свой клик по зелёному и любые изменения от других ---------- */
-var own={}; /* id -> {st,t}: своё последнее действие, чтобы не озвучивать его эхо с сервера */
-function noteOwn(id,st){ if(id) own[id]={st:st,t:Date.now()} }
-function ownEcho(id,st){
-  var o=own[id];
-  if(!o||o.st!==st) return false;
-  if(Date.now()>o.t+30000){ delete own[id]; return false }
-  delete own[id];
-  return true;
+function renumber(commit){
+  var ids=Object.keys(rows).sort(function(a,b){return nat(rows[a].name,rows[b].name)});
+  ids.forEach(function(id,i){ rows[id].pos=(i+1)*1000; if(commit) touch(rows[id]) });
+  saveRows();
 }
+function reorderTo(ids){
+  ids.forEach(function(id,i){
+    var r=rows[id]; if(!r) return;
+    var p=(i+1)*1000;
+    if((Number(r.pos)||0)!==p){ r.pos=p; touch(r) }
+  });
+  if(cfg.sort!=="manual"){ cfg.sort="manual"; saveCfg(); syncSortUI() }
+  saveRows(); render();
+}
+function moveBy(id,dir){
+  var ids=Object.keys(rows).sort(orderCmp);
+  var i=ids.indexOf(id); if(i<0) return;
+  var j=i+dir; if(j<0||j>=ids.length) return;
+  ids.splice(i,1); ids.splice(j,0,id);
+  reorderTo(ids);
+  var h=els[id]&&els[id].querySelector(".drag"); if(h) try{h.focus()}catch(e){}
+}
+var dragId=null, dragEl=null, dragMoved=false;
+function onDragStart(e,id,el,handle){
+  if(searchEl.value.trim()){ status("пока активен поиск, порядок не меняется"); return }
+  if(idsFiltered()) { status("снимите поиск, чтобы двигать столы"); return }
+  dragId=id; dragEl=el; dragMoved=false;
+  el.classList.add("drag-on");
+  try{ handle.setPointerCapture(e.pointerId) }catch(_){}
+  e.preventDefault();
+  document.addEventListener("pointermove",onDragMove);
+  document.addEventListener("pointerup",onDragEnd);
+  document.addEventListener("pointercancel",onDragEnd);
+}
+function idsFiltered(){ return !!searchEl.value.trim() }
+function onDragMove(e){
+  if(!dragEl) return;
+  dragMoved=true;
+  var all=Array.prototype.slice.call(listEl.querySelectorAll(".row")).filter(function(n){return n!==dragEl&&n.style.display!=="none"});
+  var y=e.clientY, before=null;
+  for(var i=0;i<all.length;i++){
+    var r=all[i].getBoundingClientRect();
+    if(y<r.top+r.height/2){ before=all[i]; break }
+  }
+  if(before){ if(before.previousElementSibling!==dragEl) listEl.insertBefore(dragEl,before) }
+  else if(listEl.lastElementChild!==dragEl) listEl.appendChild(dragEl);
+}
+function onDragEnd(){
+  document.removeEventListener("pointermove",onDragMove);
+  document.removeEventListener("pointerup",onDragEnd);
+  document.removeEventListener("pointercancel",onDragEnd);
+  if(!dragEl) return;
+  dragEl.classList.remove("drag-on");
+  dragEl=null;
+  if(!dragMoved){ dragId=null; return }
+  var ids=Array.prototype.slice.call(listEl.querySelectorAll(".row")).map(function(n){return n.dataset.id}).filter(function(id){return id in rows});
+  dragId=null;
+  reorderTo(ids);
+}
+
+/* ---------- звук: alert.mp3, только когда зелёный поставил другой пользователь; обрыв при красном ---------- */
+var selfGreen={}; /* id -> время, до которого свой зелёный не озвучиваем */
+function markSelfGreen(id){ if(id) selfGreen[id]=Date.now()+60000 }
+function ownGreen(id){ return !!(selfGreen[id]&&selfGreen[id]>Date.now()) }
 /* id зелёных, поставленных нами: такие строки не мигают (мигание — только для чужих покрасок) */
 var myGreen={}, K_MYG="rst.mygreen.v1";
 function myGreenSave(){ try{ localStorage.setItem(K_MYG,JSON.stringify(myGreen)) }catch(e){} }
@@ -503,46 +540,24 @@ function sndPlay(id){
 /* ---------- действия ---------- */
 function dur(st){return (st==="green"?cfg.gm:cfg.rm)*60000}
 function touch(r){r.updatedAt=now();dirty[r.id]=1;saveRows();scheduleSync()}
-function paintGreen(id){
-  var r=rows[id]; if(!r) return;
-  r.state="green";
-  r.expiresAt=now()+dur("green");
-  delete keepVis[id];
+function cycle(id){
+  var r=rows[id]; if(!r)return;
+  r.state = r.state==="green"?"red":"green";
+  r.expiresAt = r.state?now()+dur(r.state):null;
+  /* свой зелёный не озвучиваем: звук только для чужих покрасок */
   sndStop(id);
-  markMyGreen(id,r.expiresAt);
-  noteOwn(id,"green");
-  markActive(id); touch(r);
-  resetSearch(); render();
-  sndPlay(id);
+  if(r.state==="green"){ markSelfGreen(id); markMyGreen(id,r.expiresAt) } else unmarkMyGreen(id);
+  markActive(id); touch(r); render();
 }
-function paintRedToggle(id){
-  var r=rows[id]; if(!r) return;
-  if(r.state==="red"){ removeColor(id); return }
-  r.state="red";
-  r.expiresAt=now()+dur("red");
-  delete keepVis[id];
-  sndStop(id); unmarkMyGreen(id); noteOwn(id,"red");
-  markActive(id); touch(r);
-  resetSearch(); render();
-}
-function removeColor(id){
-  var r=rows[id]; if(!r) return;
-  r.state=null; r.expiresAt=null;
-  keepVis[id]=1;
-  sndStop(id); unmarkMyGreen(id); noteOwn(id,null);
-  markActive(id); touch(r);
-  resetSearch(); render();
+function clearState(id){
+  var r=rows[id]; if(!r||!r.state)return;
+  r.state=null; r.expiresAt=null; sndStop(id); unmarkMyGreen(id); markActive(id); touch(r); render();
 }
 function resetTimer(id){
   var r=rows[id]; if(!r||!r.state)return;
   r.expiresAt=now()+dur(r.state); touch(r); render();
 }
-function removeRow(id){sndStop(id);unmarkMyGreen(id);delete AU[id];delete keepVis[id];delete own[id];delete rows[id];gone[id]=1;delete dirty[id];if(touchAt[id]){delete touchAt[id];saveTouch()}saveRows();render();scheduleSync()}
-function capName(v){
-  var s=String(v==null?"":v).trim();
-  if(!cfg.cap||!s) return s;
-  return s.toLowerCase().replace(/(^|[^0-9a-zа-яё])([0-9a-zа-яё])/gi,function(m,a,b){ return a+b.toUpperCase() });
-}
+function removeRow(id){sndStop(id);unmarkMyGreen(id);delete AU[id];delete rows[id];gone[id]=1;delete dirty[id];if(touchAt[id]){delete touchAt[id];saveTouch()}saveRows();render();scheduleSync()}
 function nameTaken(name,exceptId){
   var n=String(name||"").trim().toLowerCase(); if(!n) return false;
   for(var k in rows){ if(k===exceptId) continue; if(String(rows[k].name||"").trim().toLowerCase()===n) return true }
@@ -558,7 +573,7 @@ function flashDup(el,msg){
   compactSay(msg||"такой стол уже есть");
 }
 function addRow(name,srcEl){
-  name=capName(String(name||"")).slice(0,80); if(!name) return false;
+  name=String(name||"").trim().slice(0,80); if(!name) return false;
   if(nameTaken(name)){ flashDup(srcEl,"такой стол уже есть"); return false }
   var maxPos=0;
   for(var kk in rows){ var pp=Number(rows[kk].pos)||0; if(pp>maxPos) maxPos=pp }
@@ -570,13 +585,11 @@ function addRow(name,srcEl){
 /* ---------- тик ---------- */
 function paintRow(el,state,a){
   var g=el.classList.contains("grp")?1:0;
-  var id=el.dataset.id;
-  var bl=!!(state==="green"&&cfg.blink&&!isMyGreen(id));
-  var kp=!!(!state&&keepVis[id]);
-  var k=(state||"-")+"|"+a.toFixed(2)+"|"+g+"|"+(bl?1:0)+"|"+(kp?1:0);
+  var bl=!!(state==="green"&&cfg.blink&&!isMyGreen(el.dataset.id));
+  var k=(state||"-")+"|"+a.toFixed(2)+"|"+g+"|"+(bl?1:0);
   if(el._pk===k) return;
   el._pk=k;
-  var base="row"+(g?" grp":"")+(bl?" blink":"")+(kp?" kept":"");
+  var base="row"+(g?" grp":"")+(bl?" blink":"")+(el.classList.contains("drag-on")?" drag-on":"");
   if(state&&a>0){
     el.className=base+" "+state;
     el.style.setProperty("--a",a.toFixed(3));
@@ -657,25 +670,21 @@ function applyRows(list){
     var r=sbToRow(x), cur=rows[r.id];
     if(r.deleted){
       sndStop(r.id); unmarkMyGreen(r.id);
-      delete keepVis[r.id]; delete own[r.id];
       dropRow(r.id,r.updatedAt);
       return;
     }
     if(tombs[r.id]&&tombs[r.id]>=r.updatedAt) return; /* не воскрешать удалённое */
     if(!cur||r.updatedAt>=(cur.updatedAt||0)){
       if(cur){
-        if(cur.state!==r.state||cur.expiresAt!==r.expiresAt){
-          if(!ownEcho(r.id,r.state)){
-            /* цвет поменял другой пользователь: уведомление на любой цвет */
-            if(r.state==="green") unmarkMyGreen(r.id);
-            sndPlay(r.id);
-          }
-        }
+        /* цвет сменился на другом устройстве/у другого пользователя */
         if(cur.state==="green"&&r.state!=="green"){ sndStop(r.id); unmarkMyGreen(r.id) }
-      }else if(r.state&&firstData){
-        /* новый стол сразу с цветом — уведомляем, но не на первой загрузке списка */
-        if(r.state==="green") unmarkMyGreen(r.id);
-        sndPlay(r.id);
+        if(cur.state!=="green"&&r.state==="green"){
+          if(ownGreen(r.id)) delete selfGreen[r.id];      /* эхо нашей же покраски — тихо */
+          else if(!isMyGreen(r.id)){ unmarkMyGreen(r.id); sndPlay(r.id) } /* покрасил другой: звук + мигание */
+        }
+      }else if(r.state==="green"&&firstData){
+        /* новый стол сразу зелёный — уведомляем, но не на первой загрузке списка */
+        if(!isMyGreen(r.id)){ unmarkMyGreen(r.id); sndPlay(r.id) }
       }
       rows[r.id]=r;
     }
@@ -892,30 +901,30 @@ bindCfg("nfs","nfs",true,10,32);
 bindCfg("ncol","ncol",false);bindCfg("nfw","nfw",false);
 bindCfg("staleMin","staleMin",true,5,1440);
 bindCfg("bhz","bhz",true,0.2,5);
-bindCfg("ltr","ltr",true,1,4);
 bindCfg("sbUrl","sbUrl",false);bindCfg("sbKey","sbKey",false);
 applyLook();
 (function(){
   var b=document.getElementById("staleBtn");
   if(b){ b.textContent="◔"; b.addEventListener("click",function(e){ e.stopPropagation(); toggleStale() }) }
   var c=document.getElementById("letterChip");
-  if(c){ c.textContent=""; c.addEventListener("click",function(e){ e.stopPropagation(); clearLetters() }) }
+  if(c){ c.textContent=""; c.addEventListener("click",function(e){ e.stopPropagation(); setLetter(null) }) }
   var ob=document.getElementById("onlyBtn");
   if(ob){ ob.addEventListener("click",function(e){ e.stopPropagation(); toggleOnly() }) }
   syncFilterUI(); syncStaleUI(); syncOnlyUI();
 })();
 var smEl=document.getElementById("sortMode");
-var MODES=["name","name_desc","recent"];
+var MODES=["name","name_desc","recent","manual"];
 function syncSortUI(){
   var m=MODES.indexOf(cfg.sort)<0?"name":cfg.sort;
   if(smEl) smEl.value=m;
   var b=document.getElementById("sortBtn");
   if(b){
-    b.textContent=(m==="name_desc"?"Я–А":(m==="recent"?"⏱":"А–Я"));
-    b.className="az";
-    b.title=(m==="name_desc"?"по алфавиту Я–А — нажмите: свежие сверху"
-      :(m==="recent"?"свежие сверху — нажмите: А–Я"
-      :"по алфавиту А–Я — нажмите: Я–А"));
+    b.textContent=(m==="manual"?"⠿":(m==="name_desc"?"Я–А":(m==="recent"?"⏱":"А–Я")));
+    b.className=(m==="manual"?"manual":"az");
+    b.title=(m==="manual"?"порядок вручную — нажмите: А–Я"
+      :(m==="name_desc"?"по алфавиту Я–А — нажмите: свежие сверху"
+      :(m==="recent"?"свежие сверху — нажмите: вручную"
+      :"по алфавиту А–Я — нажмите: Я–А")));
   }
   if(pipDoc) syncCompactSort();
 }
@@ -925,6 +934,7 @@ function setSort(next){
   if(next===cfg.sort) return;
   flushPending();
   cfg.sort=next;
+  if(next==="manual") renumber(true);
   saveCfg(); syncSortUI(); render();
 }
 if(smEl){
@@ -946,12 +956,10 @@ var blEl=document.getElementById("blink");
 if(blEl){ blEl.checked=!!cfg.blink; blEl.addEventListener("change",function(){ cfg.blink=blEl.checked; saveCfg(); render() }) }
 var grpEl=document.getElementById("grp");
 if(grpEl){ grpEl.checked=!!cfg.grp; grpEl.addEventListener("change",function(){cfg.grp=grpEl.checked;saveCfg();render()}) }
-var capEl=document.getElementById("cap");
-if(capEl){ capEl.checked=!!cfg.cap; capEl.addEventListener("change",function(){ cfg.cap=capEl.checked; saveCfg() }) }
 document.getElementById("reset").addEventListener("click",function(){
   if(!confirm("Сбросить все цвета и таймеры?"))return;
   sndStopAll(); clearMyGreen();
-  for(var id in rows){ if(rows[id].state){rows[id].state=null;rows[id].expiresAt=null;keepVis[id]=1;noteOwn(id,null);touch(rows[id])} }
+  for(var id in rows){ if(rows[id].state){rows[id].state=null;rows[id].expiresAt=null;touch(rows[id])} }
   render();
 });
 
@@ -973,7 +981,6 @@ function pipCss(){
     ".crow::before{content:'';position:absolute;inset:0;border-radius:0;pointer-events:none;background:var(--tint);opacity:var(--a,0)}",
     ".crow.green{--tint:#22c55e;border-color:rgba(34,197,94,.45)}",
     ".crow.red{--tint:#ef4444;border-color:rgba(239,68,68,.45)}",
-    ".crow.kept{box-shadow:inset 3px 0 0 #7a6a3a}",
     ".crow.grp::after{content:'';position:absolute;left:0;right:0;top:0;height:2px;background:#54616f;z-index:2;pointer-events:none}",
     ".crow>*{position:relative;z-index:1}",
     "@keyframes rblink{0%,49.99%{opacity:var(--a,0)}50%,100%{opacity:calc(var(--a,0)*.1)}}",
@@ -1059,7 +1066,7 @@ function pipHeader(){
     sb.addEventListener("click",function(e){ e.preventDefault(); e.stopPropagation(); toggleStale() });
     var chip=pipDoc.createElement("button"); chip.id="cletter"; chip.type="button"; chip.className="cchip";
     chip.style.display="none";
-    chip.addEventListener("click",function(e){ e.preventDefault(); e.stopPropagation(); clearLetters(); if(cq) setCq(null) });
+    chip.addEventListener("click",function(e){ e.preventDefault(); e.stopPropagation(); setLetter(null); setCq(null) });
     var ob=pipDoc.createElement("button"); ob.id="conly"; ob.type="button"; ob.className="csort";
     ob.textContent="◉"; ob.setAttribute("aria-label","только с цветом");
     ob.addEventListener("click",function(e){ e.preventDefault(); e.stopPropagation(); toggleOnly() });
@@ -1095,19 +1102,19 @@ function pipBind(){
     var row=e.target.closest?e.target.closest(".crow"):null;
     if(!row) return;
     var id=row.dataset.id;
-    paintGreen(id);
+    cycle(id);
   });
   list.addEventListener("contextmenu",function(e){
     var row=e.target.closest?e.target.closest(".crow"):null;
     e.preventDefault(); e.stopPropagation();
-    if(row) paintRedToggle(row.dataset.id);
+    if(row) clearState(row.dataset.id);
     return false;
   });
   pipDoc.addEventListener("contextmenu",function(e){ e.preventDefault(); e.stopPropagation(); return false });
   pipDoc.addEventListener("keydown",onLetterKey);
-  pipWin.addEventListener("blur",function(){ flushPending(); clearLetters(); if(cq) setCq(null); clearKeep() });
+  pipWin.addEventListener("blur",function(){ flushPending(); setLetter(null); setCq(null) });
   pipDoc.addEventListener("visibilitychange",function(){
-    if(pipDoc.visibilityState==="hidden"){ flushPending(); clearLetters(); if(cq) setCq(null); clearKeep() }
+    if(pipDoc.visibilityState==="hidden"){ flushPending(); setLetter(null); setCq(null) }
   });
 }
 function renderCompact(){
@@ -1134,7 +1141,7 @@ function renderCompact(){
     if(!seen[k]){ var dead=pipRows[k]; if(dead.parentNode) dead.parentNode.removeChild(dead); delete pipRows[k] }
   }
   if(!ids.length){
-    var d=pipDoc.createElement("div"); d.id="cempty"; d.className="cempty"; d.textContent=(cq?("нет на «"+cq+"»"):(letters.length?("нет на «"+letterLabel()+"»"):(cfg.onlyColored?"нет столов с цветом":(cfg.hideStale?("нет активных за "+Math.round(Number(cfg.staleMin)||60)+" мин"):"Пусто"))));
+    var d=pipDoc.createElement("div"); d.id="cempty"; d.className="cempty"; d.textContent=(cq?("нет на «"+cq+"»"):(letterFilter?("нет на «"+letterLabel()+"»"):(cfg.onlyColored?"нет столов с цветом":(cfg.hideStale?("нет активных за "+Math.round(Number(cfg.staleMin)||60)+" мин"):"Пусто"))));
     list.appendChild(d);
   }
   tickCompact(now());
@@ -1156,11 +1163,10 @@ function tickCompact(t){
     var st=(r.state && a>0)?r.state:null;
     var gq=el.classList.contains("grp")?1:0;
     var cbl=!!(st==="green"&&cfg.blink&&!isMyGreen(id));
-    var kp=!!(!st&&keepVis[id]);
-    var key=(st||"-")+"|"+a.toFixed(2)+"|"+gq+"|"+(cbl?1:0)+"|"+(kp?1:0);
+    var key=(st||"-")+"|"+a.toFixed(2)+"|"+gq+"|"+(cbl?1:0);
     if(el._pk!==key){
       el._pk=key;
-      el.className="crow"+(gq?" grp":"")+(cbl?" blink":"")+(kp?" kept":"")+(st?" "+st:"");
+      el.className="crow"+(gq?" grp":"")+(cbl?" blink":"")+(st?" "+st:"");
       el.style.setProperty("--a",a.toFixed(3));
     }
     var te=el.querySelector(".ctime");
@@ -1231,9 +1237,9 @@ if(pipBtnEl){
 
 /* ---------- горячие клавиши, фокус ---------- */
 document.addEventListener("keydown",onLetterKey);
-window.addEventListener("blur",function(){ flushPending(); clearLetters(); clearKeep() });
+window.addEventListener("blur",function(){ flushPending(); setLetter(null) });
 document.addEventListener("visibilitychange",function(){
-  if(document.visibilityState==="hidden"){ flushPending(); clearLetters(); clearKeep() }
+  if(document.visibilityState==="hidden"){ flushPending(); setLetter(null) }
 });
 window.addEventListener("pagehide",flushPending);
 boot();
