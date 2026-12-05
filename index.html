@@ -1228,7 +1228,6 @@ function pipBind(){
   var list=pipDoc.getElementById("clist");
   if(!list) return;
   list.addEventListener("click",function(e){
-    if(letters.length || cq){ setCq(null); clearLetters(); }
     var row=e.target.closest?e.target.closest(".crow"):null;
     if(!row) return;
     var id=row.dataset.id;
@@ -1259,10 +1258,15 @@ function pipBind(){
   // Клик по пустому месту в компактном окне
   pipDoc.addEventListener("click",function(e){
     var isRow = (e.target && e.target.nodeType === 1) ? !!e.target.closest(".crow") : false;
-    if(!isRow){
-      orderDirty = true;
-      render(); 
-    }
+    
+    // Если кликнули по столу — ничего не сбрасываем, выходим
+    if(isRow) return;
+
+    // Если кликнули мимо стола — сбрасываем поиск
+    orderDirty = true;
+    render(); 
+    if(letters.length || cq){ setCq(null); clearLetters(); }
+    
     var inp=pipDoc.getElementById("cnew");
     if(inp && pipDoc.activeElement!==inp && inp.value){ 
       inp.value=""; setCq(null); 
@@ -1402,13 +1406,10 @@ document.addEventListener("click",function(e){
   if(!isRow){
     orderDirty = true; 
     render(); 
+    if(searchEl.value){ searchEl.value=""; setCq(null); render(); }
+    if(letters.length||cq){ setCq(null); clearLetters(); }
+    clearKeep(); 
   }
-  
-  if(searchEl.value){ searchEl.value=""; setCq(null); render(); }
-  if(letters.length||cq){ setCq(null); clearLetters(); }
-  
-  clearKeep(); 
-  
 }, true);
 
 window.addEventListener("blur",function(){ orderDirty=true; flushPending(); clearLetters(); clearKeep(); render(); });
