@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>T</title>
+<title>Столы</title>
 <style>
 :root{color-scheme:dark}
 *{box-sizing:border-box}
@@ -705,14 +705,16 @@ function applyRows(list){
         if(cur.state!==r.state||cur.expiresAt!==r.expiresAt){
           if(!ownEcho(r.id,r.state)){
             /* цвет поменял другой пользователь: уведомление на любой цвет */
-            if(r.state==="green") unmarkMyGreen(r.id);
-            sndPlay(r.id);
+            if(r.state==="green"){
+              unmarkMyGreen(r.id);
+              sndPlay(r.id);
+            }
           }
         }
         if(cur.state==="green"&&r.state!=="green"){ sndStop(r.id); unmarkMyGreen(r.id) }
-      }else if(r.state&&firstData){
+      }else if(r.state && firstData && r.state==="green"){
         /* новый стол сразу с цветом — уведомляем, но не на первой загрузке списка */
-        if(r.state==="green") unmarkMyGreen(r.id);
+        unmarkMyGreen(r.id);
         sndPlay(r.id);
       }
       rows[r.id]=r;
