@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>T</title>
+<title>Столы</title>
 <style>
 :root{color-scheme:dark}
 *{box-sizing:border-box}
@@ -541,6 +541,21 @@ function dur(st){return (st==="green"?cfg.gm:cfg.rm)*60000}
 function touch(r){r.updatedAt=now();dirty[r.id]=1;saveRows();scheduleSync()}
 function paintGreen(id){
   var r=rows[id]; if(!r) return;
+  
+  // Если стол уже зелёный — снимаем цвет при повторном клике
+  if (r.state === "green") {
+    r.state = null;
+    r.expiresAt = null;
+    keepVis[id] = 1;
+    sndStop(id);
+    unmarkMyGreen(id);
+    noteOwn(id, null);
+    markActive(id); touch(r);
+    resetSearch(); render();
+    return;
+  }
+
+  // Иначе красим в зелёный
   r.state="green";
   r.expiresAt=now()+dur("green");
   delete keepVis[id];
@@ -1404,8 +1419,10 @@ document.addEventListener("click",function(e){
   if(el && el.nodeType === 1){
     isRow = !!el.closest(".row");
   }
+  
+  var isSearch = (el === searchEl);
 
-  if(!isRow){
+  if(!isRow && !isSearch){
     orderDirty = true; 
     render(); 
     if(searchEl.value){ searchEl.value=""; setCq(null); render(); }
