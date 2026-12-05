@@ -1228,6 +1228,7 @@ function pipBind(){
   var list=pipDoc.getElementById("clist");
   if(!list) return;
   list.addEventListener("click",function(e){
+    if(letters.length || cq){ setCq(null); clearLetters(); }
     var row=e.target.closest?e.target.closest(".crow"):null;
     if(!row) return;
     var id=row.dataset.id;
@@ -1240,7 +1241,17 @@ function pipBind(){
     return false;
   });
   pipDoc.addEventListener("contextmenu",function(e){ e.preventDefault(); e.stopPropagation(); return false });
-  pipDoc.addEventListener("keydown",onLetterKey);
+  pipDoc.addEventListener("keydown",function(e){
+    onLetterKey(e); // оставляем старую логику для букв
+    if(e.key === "Enter"){
+      var active = pipDoc.activeElement;
+      if(!active || (active.tagName !== "INPUT" && active.tagName !== "BUTTON")){
+        e.preventDefault();
+        var inp = pipDoc.getElementById("cnew");
+        if(inp) inp.focus();
+      }
+    }
+  });
   pipWin.addEventListener("blur",function(){ orderDirty=true; flushPending(); clearLetters(); if(cq) setCq(null); clearKeep(); render(); });
   pipDoc.addEventListener("visibilitychange",function(){
     if(pipDoc.visibilityState==="hidden"){ orderDirty=true; flushPending(); clearLetters(); if(cq) setCq(null); clearKeep(); render(); }
@@ -1405,6 +1416,18 @@ document.addEventListener("visibilitychange",function(){
   if(document.visibilityState==="hidden"){ orderDirty=true; flushPending(); clearLetters(); clearKeep(); render(); }
 });
 window.addEventListener("pagehide",flushPending);
+
+document.addEventListener("keydown", function(e){
+  if(e.key === "Enter"){
+    var active = document.activeElement;
+    // Если фокус НЕ в поле ввода и НЕ на кнопке
+    if(!active || (active.tagName !== "INPUT" && active.tagName !== "BUTTON")){
+      e.preventDefault();
+      if(typeof searchEl !== "undefined" && searchEl) searchEl.focus();
+    }
+  }
+});
+
 boot();
 })();
 </script>
