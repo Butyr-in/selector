@@ -320,7 +320,7 @@ function compactSay(msg){
 }
 function emptyText(){
   if(!Object.keys(rows).length) return "Пусто. Добавьте стол сверху.";
-  if(cq) return "Нет столов на «"+cq+"»";
+  if(cq) return "Нет столов «"+cq+"», нажмите Enter, чтобы добавить";
   if(letters.length) return "Нет столов на «"+letterLabel()+"»";
   if(cfg.onlyColored) return "Нет столов с цветом";
   if(cfg.hideStale) return "Нет активных за "+Math.round(Number(cfg.staleMin)||60)+" мин";
@@ -378,8 +378,8 @@ function syncFilterUI(){
   if(pipDoc){
     var c=pipDoc.getElementById("cletter");
     if(c){
-      var lbl=letters.length?letterLabel():(cq?(cq+" ✕"):"");
-      if(lbl){ c.textContent=lbl; c.style.display="inline-block" }
+      var lbl=letters.length?letterLabel():"";
+      if(lbl){ c.textContent=lbl+" ✕"; c.style.display="inline-block" }
       else { c.textContent=""; c.style.display="none" }
     }
   }
@@ -886,6 +886,13 @@ searchEl.addEventListener("input",function(){
     }).join("");
   }
   
+  if(cfg.cap){
+    var capped = capName(converted);
+    if(capped !== converted){
+      converted = capped;
+    }
+  }
+
   if(cur !== converted){
     this.value = converted;
     this.setSelectionRange(pos, pos);
@@ -910,6 +917,7 @@ searchEl.addEventListener("keydown",function(e){
     if(addRow(val,this)){ 
       this.value = ""; 
       setCq(null); 
+      clearLetters();
       status("стол добавлен");
       orderDirty = true;
       render();
@@ -1126,6 +1134,7 @@ function pipHeader(){
     inp.setAttribute("aria-label","новый стол или поиск");
     inp.addEventListener("input",function(){ 
       var cur = this.value;
+      if(letters.length) clearLetters();
       var pos = this.selectionStart;
       var mode = cfg.layout || "any";
       var converted = cur;
@@ -1144,6 +1153,13 @@ function pipHeader(){
         }).join("");
       }
       
+      if(cfg.cap){
+        var capped = capName(converted);
+        if(capped !== converted){
+          converted = capped;
+        }
+      }
+
       if(cur !== converted){
         this.value = converted;
         this.setSelectionRange(pos, pos);
@@ -1162,6 +1178,7 @@ function pipHeader(){
           if(addRow(val,inp)){
             inp.value = ""; 
             setCq(null); 
+            clearLetters();
             status("стол добавлен");
             orderDirty = true;
             render();
@@ -1267,7 +1284,7 @@ function renderCompact(){
     if(!seen[k]){ var dead=pipRows[k]; if(dead.parentNode) dead.parentNode.removeChild(dead); delete pipRows[k] }
   }
   if(!ids.length){
-    var d=pipDoc.createElement("div"); d.id="cempty"; d.className="cempty"; d.textContent=(cq?("нет на «"+cq+"»"):(letters.length?("нет на «"+letterLabel()+"»"):(cfg.onlyColored?"нет столов с цветом":(cfg.hideStale?("нет активных за "+Math.round(Number(cfg.staleMin)||60)+" мин"):"Пусто"))));
+    var d=pipDoc.createElement("div"); d.id="cempty"; d.className="cempty"; d.textContent=(cq?("нет столов «"+cq+"», Enter — добавить"):(letters.length?("нет на «"+letterLabel()+"»"):(cfg.onlyColored?"нет столов с цветом":(cfg.hideStale?("нет активных за "+Math.round(Number(cfg.staleMin)||60)+" мин"):"Пусто"))));
     list.appendChild(d);
   }
   tickCompact(now());
