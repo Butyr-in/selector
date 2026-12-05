@@ -68,8 +68,7 @@ input.dup{border-color:#ef4444;box-shadow:0 0 0 2px rgba(239,68,68,.25);animatio
 </head>
 <body>
 <header>
-  <input id="newName" placeholder="Новый стол — Enter" autocomplete="off">
-  <input id="search" placeholder="поиск" autocomplete="off" style="flex:0 0 110px">
+  <input id="search" placeholder="Новый стол или поиск — Enter" autocomplete="off" style="flex:1;min-width:0">
   <button id="sortBtn" title="сортировка">А–Я</button>
   <button id="pipBtn" title="компактное окно">⧉</button>
   <button id="staleBtn" title="скрыть неактивные">◔</button>
@@ -92,6 +91,7 @@ input.dup{border-color:#ef4444;box-shadow:0 0 0 2px rgba(239,68,68,.25);animatio
   <label>жирность <select id="nfw"><option value="300">тонкий</option><option value="400">обычный</option><option value="500">средний</option><option value="600">плотный</option><option value="700">жирный</option><option value="800">очень жирный</option></select></label>
   <label>скрывать неактивные, мин <input id="staleMin" type="number" min="5" max="1440" step="5"></label>
   <label>букв в поиске по клавишам <input id="ltr" type="number" min="1" max="4" step="1"></label>
+  <label>раскладка поиска <select id="layout"><option value="any">любая</option><option value="en">только английская</option><option value="ru">только русская</option></select></label>
   <label><input id="cap" type="checkbox" style="width:auto"> названия с заглавной буквы</label>
   <label><input id="snd" type="checkbox" style="width:auto"> звук (alert.mp3) — только когда покрасил в зеленый другой пользователь</label>
   <label><input id="blink" type="checkbox" style="width:auto"> мигание зелёных — только когда покрасил другой пользователь</label>
@@ -239,8 +239,14 @@ var RU_MAP={KeyQ:"й",KeyW:"ц",KeyE:"у",KeyR:"к",KeyT:"е",KeyY:"н",KeyU:"г
 function keyLetter(e){
   if(e.ctrlKey||e.metaKey||e.altKey) return null;
   var code=String(e.code||"");
+  var mode=cfg.layout==="en"?"en":(cfg.layout==="ru"?"ru":"any");
   var m=/^Key([A-Z])$/.exec(code);
-  if(m) return {c:m[1].toLowerCase(),ru:RU_MAP[code]||null};
+  if(m){
+    var lat=m[1].toLowerCase(), cyr=RU_MAP[code]||null;
+    if(mode==="en") return {c:lat,ru:null};
+    if(mode==="ru") return cyr?{c:cyr,ru:null}:null;
+    return {c:lat,ru:cyr};
+  }
   m=/^(?:Digit|Numpad)([0-9])$/.exec(code);
   if(m) return {c:m[1],ru:null};
   return null;
@@ -271,9 +277,8 @@ function passLetter(r){
   return false;
 }
 function passColor(r){
-  /* в режиме «только с цветом» нажатые буквы приоткрывают фильтр, а только что
-     потерявший цвет стол остаётся видимым до Esc или смены фокуса окна */
-  if(letters.length) return true;
+  // Если мы что-то ищем (через чип или через поле ввода), показываем ВСЕ совпадения, даже без цвета
+  if(letters.length || cq) return true; 
   if(!cfg.onlyColored) return true;
   return !!(r&&(r.state||keepVis[r.id]))
 }
@@ -286,7 +291,20 @@ function passStale(id,r){
 }
 function passCq(r){
   if(!cq) return true;
-  return String(r.name||"").toLowerCase().indexOf(String(cq).toLowerCase())>-1;
+  var q = String(cq).toLowerCase().trim();
+  var n = String(r.name||"").toLowerCase().trim();
+  if(!q) return true;
+  
+  // Ищем только с начала названия (как в поиске по клавишам)
+  if(n.indexOf(q) === 0) return true;
+  
+  // А также ищем с начала любого слова (после пробела)
+  var words = n.split(/\s+/);
+  for(var i=0; i<words.length; i++){
+    if(words[i].indexOf(q) === 0) return true;
+  }
+  
+  return false;
 }
 function setCq(v){
   var n=(v==null)?null:String(v);
@@ -396,14 +414,13 @@ function toggleStale(){
   cfg.hideStale=!cfg.hideStale; orderDirty=true; saveCfg(); syncStaleUI(); render(); renderCompact();
 }
 function render(){
-  var q=searchEl.value.trim().toLowerCase();
   var ids=currentOrder();
   var shown=0, prevG=null;
   ids.forEach(function(id){
     var el=els[id];
     if(!el){el=makeRow(id); els[id]=el;}
     updateRow(el,rows[id]);
-    var vis=(!q||rows[id].name.toLowerCase().indexOf(q)>-1)&&passLetter(rows[id])&&passColor(rows[id])&&passStale(id,rows[id]);
+    var vis=passCq(rows[id])&&passLetter(rows[id])&&passColor(rows[id])&&passStale(id,rows[id]);
     if(vis){
       var gk=grpKey(rows[id].name);
       var mark=!!cfg.grp && shown>0 && gk!==prevG;
@@ -582,7 +599,9 @@ function addRow(name,srcEl){
   var maxPos=0;
   for(var kk in rows){ var pp=Number(rows[kk].pos)||0; if(pp>maxPos) maxPos=pp }
   var r=norm({id:uid(),name:name,state:null,expiresAt:null,updatedAt:now(),pos:maxPos+1000});
-  rows[r.id]=r; touch(r); render();
+  rows[r.id]=r; 
+  keepVis[r.id]=1; // Оставляем видимым, даже если включен режим "только цветные"
+  touch(r); render();
   return true;
 }
 
@@ -846,23 +865,58 @@ function makeSuggest(input,doc,onPick){
 }
 
 /* ---------- UI ---------- */
-var newNameEl=document.getElementById("newName");
-if(newNameEl){
-  var nmSg=makeSuggest(newNameEl,document,function(name){
-    searchEl.value=name; render();
-    status("показан стол «"+name+"» — очистите поиск, чтобы вернуть все");
-  });
-  newNameEl.addEventListener("input",function(){ if(nmSg) nmSg.refresh() });
-  newNameEl.addEventListener("focus",function(){ if(nmSg) nmSg.refresh() });
-  newNameEl.addEventListener("blur",function(){ if(nmSg) nmSg.closeSoon() });
-  newNameEl.addEventListener("keydown",function(e){
-    if(nmSg&&nmSg.key(e)) return;
-    if(e.key!=="Enter")return;
-    e.preventDefault();
-    if(addRow(this.value,this)){ this.value=""; if(nmSg) nmSg.close() }
-  });
-}
-searchEl.addEventListener("input",render);
+
+searchEl.addEventListener("input",function(){ 
+  var cur = this.value;
+  var pos = this.selectionStart;
+  var mode = cfg.layout || "any";
+  var converted = cur;
+  
+  var enStr = "qwertyuiop[]asdfghjkl;'zxcvbnm,.";
+  var ruStr = "йцукенгшщзхъфывапролджэячсмитьбю";
+  if(mode === "en"){
+    converted = cur.split("").map(function(ch){
+      var i = ruStr.indexOf(ch.toLowerCase());
+      return (i > -1) ? enStr[i] : ch;
+    }).join("");
+  } else if(mode === "ru"){
+    converted = cur.split("").map(function(ch){
+      var i = enStr.indexOf(ch.toLowerCase());
+      return (i > -1) ? ruStr[i] : ch;
+    }).join("");
+  }
+  
+  if(cur !== converted){
+    this.value = converted;
+    this.setSelectionRange(pos, pos);
+  }
+  
+  setCq(this.value); 
+  render(); 
+});
+
+searchEl.addEventListener("blur",function(){ 
+  if(this.value){ this.value=""; setCq(null); render(); } 
+});
+
+searchEl.addEventListener("keydown",function(e){
+  if(e.key!=="Enter")return;
+  e.preventDefault();
+  var val=this.value.trim(); if(!val)return;
+  
+  if(nameTaken(val)){ 
+    status("показан стол «"+val+"»"); 
+  } else {
+    if(addRow(val,this)){ 
+      this.value = ""; 
+      setCq(null); 
+      status("стол добавлен");
+      orderDirty = true;
+      render();
+      this.blur();
+    }
+  }
+});
 var panel=document.getElementById("panel");
 document.getElementById("cfgBtn").addEventListener("click",function(){panel.classList.toggle("on")});
 function bindCfg(id,key,isNum,min,max,allowZero){
@@ -913,6 +967,17 @@ bindCfg("ncol","ncol",false);bindCfg("nfw","nfw",false);
 bindCfg("staleMin","staleMin",true,5,1440);
 bindCfg("bhz","bhz",true,0.2,5);
 bindCfg("ltr","ltr",true,1,4);
+(function(){
+  var el=document.getElementById("layout");
+  if(!el) return;
+  el.value=cfg.layout||"any";
+  el.addEventListener("change",function(){
+    var v=String(el.value);
+    if(v!=="any"&&v!=="en"&&v!=="ru") v="any";
+    cfg.layout=v; letters=[]; lCons=0; orderDirty=true;
+    saveCfg(); syncFilterUI(); render(); renderCompact();
+  });
+})();
 bindCfg("sbUrl","sbUrl",false);bindCfg("sbKey","sbKey",false);
 applyLook();
 (function(){
@@ -1059,16 +1124,50 @@ function pipHeader(){
     var inp=pipDoc.createElement("input");
     inp.id="cnew"; inp.type="text"; inp.placeholder="+ стол / поиск"; inp.autocomplete="off"; inp.spellcheck=false;
     inp.setAttribute("aria-label","новый стол или поиск");
-    var sg=makeSuggest(inp,pipDoc,function(name){ setCq(name); try{ inp.blur() }catch(e){} });
-    inp.addEventListener("input",function(){ if(sg) sg.refresh() });
-    inp.addEventListener("focus",function(){ if(sg) sg.refresh() });
-    inp.addEventListener("blur",function(){ if(sg) sg.closeSoon() });
+    inp.addEventListener("input",function(){ 
+      var cur = this.value;
+      var pos = this.selectionStart;
+      var mode = cfg.layout || "any";
+      var converted = cur;
+      
+      var enStr = "qwertyuiop[]asdfghjkl;'zxcvbnm,.";
+      var ruStr = "йцукенгшщзхъфывапролджэячсмитьбю";
+      if(mode === "en"){
+        converted = cur.split("").map(function(ch){
+          var i = ruStr.indexOf(ch.toLowerCase());
+          return (i > -1) ? enStr[i] : ch;
+        }).join("");
+      } else if(mode === "ru"){
+        converted = cur.split("").map(function(ch){
+          var i = enStr.indexOf(ch.toLowerCase());
+          return (i > -1) ? ruStr[i] : ch;
+        }).join("");
+      }
+      
+      if(cur !== converted){
+        this.value = converted;
+        this.setSelectionRange(pos, pos);
+      }
+      setCq(this.value.trim()||null); 
+    });
+    
     inp.addEventListener("keydown",function(e){
       e.stopPropagation();
-      if(sg&&sg.key(e)) return;
       if(e.key==="Enter"){
         e.preventDefault();
-        if(addRow(inp.value,inp)){ inp.value=""; if(sg) sg.close(); setCq(null) }
+        var val=inp.value.trim(); if(!val) return;
+        if(nameTaken(val)){
+          status("показан стол «"+val+"»");
+        } else {
+          if(addRow(val,inp)){
+            inp.value = ""; 
+            setCq(null); 
+            status("стол добавлен");
+            orderDirty = true;
+            render();
+            try{ inp.blur() }catch(_){}
+          }
+        }
       }
     });
     h.appendChild(inp);
@@ -1129,6 +1228,20 @@ function pipBind(){
   pipDoc.addEventListener("visibilitychange",function(){
     if(pipDoc.visibilityState==="hidden"){ orderDirty=true; flushPending(); clearLetters(); if(cq) setCq(null); clearKeep(); render(); }
   });
+  // Клик по пустому месту в компактном окне
+  pipDoc.addEventListener("click",function(e){
+    var isRow = (e.target && e.target.nodeType === 1) ? !!e.target.closest(".crow") : false;
+    if(!isRow){
+      orderDirty = true;
+      render(); 
+    }
+    var inp=pipDoc.getElementById("cnew");
+    if(inp && pipDoc.activeElement!==inp && inp.value){ 
+      inp.value=""; setCq(null); 
+    }
+    clearKeep();
+    renderCompact();
+  }, true);
 }
 function renderCompact(){
   if(!pipDoc||!pipOpen) return;
@@ -1251,6 +1364,25 @@ if(pipBtnEl){
 
 /* ---------- горячие клавиши, фокус ---------- */
 document.addEventListener("keydown",onLetterKey);
+document.addEventListener("click",function(e){
+  var isRow = false;
+  var el = e.target;
+  if(el && el.nodeType === 1){
+    isRow = !!el.closest(".row");
+  }
+
+  if(!isRow){
+    orderDirty = true; 
+    render(); 
+  }
+  
+  if(searchEl.value){ searchEl.value=""; setCq(null); render(); }
+  if(letters.length||cq){ setCq(null); clearLetters(); }
+  
+  clearKeep(); 
+  
+}, true);
+
 window.addEventListener("blur",function(){ orderDirty=true; flushPending(); clearLetters(); clearKeep(); render(); });
 document.addEventListener("visibilitychange",function(){
   if(document.visibilityState==="hidden"){ orderDirty=true; flushPending(); clearLetters(); clearKeep(); render(); }
