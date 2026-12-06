@@ -177,6 +177,13 @@ function makeRow(id){
   });
   inp.addEventListener("blur",function(){
     inp.classList.remove("editing");
+    
+    // Если название стёрто полностью — удаляем стол
+    if(rows[id] && String(rows[id].name).trim() === ""){
+      removeRow(id);
+      return;
+    }
+
     if(rows[id]&&cfg.cap){
       var cv=capName(inp.value);
       if(cv!==inp.value||cv!==rows[id].name){
@@ -271,7 +278,11 @@ function keyLetter(e){
 function letMax(){ return 50; }
 function letterLabel(){
   if(!letters.length) return "";
-  return letters.map(function(L){ return String(L.k).toUpperCase() }).join("");
+  var raw = letters.map(function(L){ return String(L.k); }).join("");
+  if(cfg.cap){
+    return raw.replace(/(^|[^0-9a-zа-яё])([0-9a-zа-яё])/gi,function(m,a,b){ return a+b.toUpperCase() });
+  }
+  return raw;
 }
 function passLetter(r){
   if(!letters.length) return true;
