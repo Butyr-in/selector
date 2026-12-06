@@ -551,7 +551,11 @@ function sndPlay(id, file){
 }
 
 /* ---------- действия ---------- */
-function dur(st){return (st==="green"?cfg.gm:(st==="red"?cfg.rm:cfg.ym))*60000}
+function dur(st){
+  var val = st==="green" ? cfg.gm : (st==="red" ? cfg.rm : cfg.ym);
+  if (!val || isNaN(val)) val = 5;
+  return val * 60000;
+}
 function touch(r){r.updatedAt=now();dirty[r.id]=1;saveRows();scheduleSync()}
 function paintGreen(id){
   var r=rows[id]; if(!r) return;
