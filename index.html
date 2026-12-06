@@ -150,7 +150,7 @@ function grpKey(name){
 function fmt(ms){var s=Math.max(0,Math.round(ms/1000)),m=Math.floor(s/60);s%=60;return m+":"+(s<10?"0":"")+s}
 function norm(r){
   return {id:String(r.id),name:String(r.name==null?"":r.name).slice(0,80),
-    state:(r.state==="green"||r.state==="red")?r.state:null,
+    state:(r.state==="green"||r.state==="red"||r.state==="yellow")?r.state:null,
     expiresAt:(r.state&&r.expiresAt)?Number(r.expiresAt)||null:null,
     pos:Number(r.pos)||0,
     updatedAt:Number(r.updatedAt)||0};
