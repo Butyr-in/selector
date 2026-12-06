@@ -549,16 +549,42 @@ function isMyGreen(id){
 function clearMyGreen(){ myGreen={}; myGreenSave() }
 myGreenLoad();
 var AU={}, beepCtx=null;
+var audioUnlocked=false;
+function unlockAudio(){
+  try{
+    var C=window.AudioContext||window.webkitAudioContext;
+    if(C && !beepCtx) beepCtx=new C();
+    if(beepCtx && beepCtx.state==="suspended" && beepCtx.resume) beepCtx.resume();
+    // разбудить HTMLAudioElement: короткий беззвучный wav
+    if(!audioUnlocked){
+      var t=new Audio("data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YQAAAAA=");
+      t.volume=0; t.play().catch(function(){});
+    }
+    audioUnlocked=true;
+  }catch(e){}
+}
+document.addEventListener("pointerdown", unlockAudio, true);
+document.addEventListener("keydown", unlockAudio, true);
+document.addEventListener("touchstart", unlockAudio, true);
 function beep(){
   try{
     var C=window.AudioContext||window.webkitAudioContext; if(!C) return;
     if(!beepCtx) beepCtx=new C();
-    if(beepCtx.state==="suspended"&&beepCtx.resume) beepCtx.resume();
-    var t=beepCtx.currentTime, o=beepCtx.createOscillator(), g=beepCtx.createGain();
-    o.type="sine"; o.frequency.value=880;
-    g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(.3,t+.02);
-    g.gain.exponentialRampToValueAtTime(.0001,t+.75);
-    o.connect(g); g.connect(beepCtx.destination); o.start(t); o.stop(t+.8);
+    var go=function(){
+      if(!beepCtx || beepCtx.state!=="running") return;
+      try{
+        var t=beepCtx.currentTime, o=beepCtx.createOscillator(), g=beepCtx.createGain();
+        o.type="sine"; o.frequency.value=880;
+        g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(.3,t+.02);
+        g.gain.exponentialRampToValueAtTime(.0001,t+.75);
+        o.connect(g); g.connect(beepCtx.destination); o.start(t); o.stop(t+.8);
+      }catch(e){}
+    };
+    if(beepCtx.state==="suspended" && beepCtx.resume){
+      beepCtx.resume().then(go, function(){});
+    } else {
+      go();
+    }
   }catch(e){}
 }
 function sndStop(id){
@@ -571,7 +597,6 @@ function sndStop(id){
 }
 function sndStopAll(){ for(var id in AU) sndStop(id) }
 function sndPlay(id, file){
-  if(!cfg.sound) return;
   file = file || "alert.mp3";
   try{
     var a = new Audio(file);
@@ -809,24 +834,24 @@ function applyRows(list){
     if(!cur||r.updatedAt>=(cur.updatedAt||0)){
       if(cur){
         if(cur.state!==r.state||cur.expiresAt!==r.expiresAt){
-          if(!ownEcho(r.id,r.state)){
-            if(r.state==="green"){
-              unmarkMyGreen(r.id);
-              sndPlay(r.id, "alert.mp3");
-            } else if(r.state==="yellow" && cfg.sndYellow !== false){
-              unmarkMyGreen(r.id);
-              sndPlay(r.id, "leave.mp3");
-            }
-          }
+if(!ownEcho(r.id,r.state)){
+  if(r.state==="green" && cfg.sound){
+    unmarkMyGreen(r.id);
+    sndPlay(r.id, "alert.mp3");
+  } else if(r.state==="yellow" && cfg.sndYellow !== false){
+    unmarkMyGreen(r.id);
+    sndPlay(r.id, "leave.mp3");
+  }
+}
         }
         if(cur.state==="green" && r.state!=="green"){
           unmarkMyGreen(r.id);
           if(r.state !== "yellow"){ sndStop(r.id); }
         }
-      }else if(r.state && firstData && (r.state==="green" || (r.state==="yellow" && cfg.sndYellow !== false))){
-        unmarkMyGreen(r.id);
-        sndPlay(r.id, r.state==="green" ? "alert.mp3" : "leave.mp3");
-      }
+}else if(r.state && firstData && ((r.state==="green" && cfg.sound) || (r.state==="yellow" && cfg.sndYellow !== false))){
+  unmarkMyGreen(r.id);
+  sndPlay(r.id, r.state==="green" ? "alert.mp3" : "leave.mp3");
+}
       rows[r.id]=r;
     }
   });
