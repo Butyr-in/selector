@@ -78,29 +78,29 @@ input.dup{border-color:#ef4444;box-shadow:0 0 0 2px rgba(239,68,68,.25);animatio
   <button id="cfgBtn" title="настройки">⚙</button>
 </header>
 <div id="panel">
-  <label>зелёный, мин <input id="gm" type="number" min="1" step="1"></label>
-  <label>красный, мин <input id="rm" type="number" min="1" step="1"></label>
-  <label>жёлтый, мин <input id="ym" type="number" min="1" step="1"></label>
-  <label>цвет ЛКМ <input id="cgreen" type="color"></label>
-  <label>цвет ПКМ <input id="cred" type="color"></label>
-  <label>цвет колеса <input id="cyellow" type="color"></label>
-  <label><input id="digits" type="checkbox" style="width:auto"> показывать цифры</label>
-  <label><input id="grp" type="checkbox" style="width:auto"> линия между буквами</label>
-  <label>порядок <select id="sortMode"><option value="name">А–Я</option><option value="name_desc">Я–А</option><option value="recent">свежие сверху</option></select></label>
-  <label>ширина, px <input id="w" type="number" min="360" max="2400" step="20"></label>
-  <label>высота строки <input id="rh" type="number" min="0" max="96" step="2" title="0 — авто"></label>
-  <label>компакт ширина <input id="cw" type="number" min="200" max="700" step="10"></label>
-  <label>компакт высота <input id="ch" type="number" min="200" max="1000" step="10"></label>
-  <label>шрифт, px <input id="nfs" type="number" min="10" max="32" step="1"></label>
-  <label>цвет названия <input id="ncol" type="color"></label>
-  <label>жирность <select id="nfw"><option value="300">тонкий</option><option value="400">обычный</option><option value="500">средний</option><option value="600">плотный</option><option value="700">жирный</option><option value="800">очень жирный</option></select></label>
-  <label>скрывать неактивные, мин <input id="staleMin" type="number" min="5" max="1440" step="5"></label>
-  <label>букв в поиске по клавишам <input id="ltr" type="number" min="1" max="4" step="1"></label>
-  <label>раскладка поиска <select id="layout"><option value="any">любая</option><option value="en">только английская</option><option value="ru">только русская</option></select></label>
-  <label><input id="cap" type="checkbox" style="width:auto"> названия с заглавной буквы</label>
-  <label><input id="snd" type="checkbox" style="width:auto"> звук (alert.mp3) — только когда покрасил в зеленый другой пользователь</label>
-  <label><input id="blink" type="checkbox" style="width:auto"> мигание зелёных — только когда покрасил другой пользователь</label>
-  <label>частота мигания, Гц <input id="bhz" type="number" min="0.2" max="5" step="0.1"></label>
+  <label>Зелёный, мин <input id="gm" type="number" min="1" step="1"></label>
+  <label>Красный, мин <input id="rm" type="number" min="1" step="1"></label>
+  <label>Жёлтый, мин <input id="ym" type="number" min="1" step="1"></label>
+  <label>Цвет ЛКМ <input id="cgreen" type="color"></label>
+  <label>Цвет ПКМ <input id="cred" type="color"></label>
+  <label>Цвет колеса <input id="cyellow" type="color"></label>
+  <label><input id="digits" type="checkbox" style="width:auto"> Показывать цифры</label>
+  <label><input id="grp" type="checkbox" style="width:auto"> Линия между буквами</label>
+  <label>Порядок <select id="sortMode"><option value="name">А–Я</option><option value="name_desc">Я–А</option><option value="recent">свежие сверху</option></select></label>
+  <label>Ширина, px <input id="w" type="number" min="360" max="2400" step="20"></label>
+  <label>Высота строки <input id="rh" type="number" min="0" max="96" step="2" title="0 — авто"></label>
+  <label>Компакт ширина <input id="cw" type="number" min="200" max="700" step="10"></label>
+  <label>Компакт высота <input id="ch" type="number" min="200" max="1000" step="10"></label>
+  <label>Шрифт, px <input id="nfs" type="number" min="10" max="32" step="1"></label>
+  <label>Цвет названия <input id="ncol" type="color"></label>
+  <label>Жирность <select id="nfw"><option value="300">тонкий</option><option value="400">обычный</option><option value="500">средний</option><option value="600">плотный</option><option value="700">жирный</option><option value="800">очень жирный</option></select></label>
+  <label>Скрывать неактивные, мин <input id="staleMin" type="number" min="5" max="1440" step="5"></label>
+  <label>Раскладка поиска <select id="layout"><option value="any">любая</option><option value="en">только английская</option><option value="ru">только русская</option></select></label>
+  <label><input id="cap" type="checkbox" style="width:auto"> Названия с заглавной буквы</label>
+  <label><input id="snd" type="checkbox" style="width:auto"> Звук — только когда покрасил в зеленый другой пользователь</label>
+  <label><input id="sndY" type="checkbox" style="width:auto"> Звук — только когда другой пользователь покрасил в жёлтый</label>
+  <label><input id="blink" type="checkbox" style="width:auto"> Мигание зелёных — только когда покрасил другой пользователь</label>
+  <label>Частота мигания, Гц <input id="bhz" type="number" min="0.2" max="5" step="0.1"></label>
   <input id="sbUrl" class="wide" placeholder="Supabase URL: https://xxxx.supabase.co" autocomplete="off">
   <input id="sbKey" class="wide" placeholder="Supabase anon key" autocomplete="off">
   <button id="reset">Сбросить цвета</button>
@@ -112,7 +112,7 @@ input.dup{border-color:#ef4444;box-shadow:0 0 0 2px rgba(239,68,68,.25);animatio
 (function(){
 "use strict";
 var K_ROWS="rst.rows.v1", K_CFG="rst.cfg.v1", K_TOUCH="rst.touch.v1";
-var cfg=Object.assign({gm:30,rm:30,ym:5,cgreen:"#22c55e",cred:"#ef4444",cyellow:"#eab308",digits:false,w:760,rh:0,cw:260,ch:560,nfs:15,ncol:"#e6e8eb",nfw:400,sort:"name",staleMin:60,hideStale:false,onlyColored:false,grp:true,sound:false,blink:true,bhz:1.5,ltr:1,cap:false,sbUrl:"",sbKey:""},read(K_CFG));var rows=read(K_ROWS)||{};
+var cfg=Object.assign({gm:30,rm:30,ym:5,cgreen:"#22c55e",cred:"#ef4444",cyellow:"#eab308",digits:false,w:760,rh:0,cw:260,ch:560,nfs:15,ncol:"#e6e8eb",nfw:400,sort:"name",staleMin:60,hideStale:false,onlyColored:false,grp:true,sound:false,blink:true,bhz:1.5,cap:false,sbUrl:"",sbKey:""},read(K_CFG));var rows=read(K_ROWS)||{};
 var touchAt=read(K_TOUCH)||{};
 var pendAt={}, letters=[], lCons=0, keepVis={}, cq=null, sayT=null;
 var frozenOrder=null, orderDirty=true;
@@ -255,18 +255,23 @@ function keyLetter(e){
   var m=/^Key([A-Z])$/.exec(code);
   if(m){
     var lat=m[1].toLowerCase(), cyr=RU_MAP[code]||null;
-    if(mode==="en") return {c:lat,ru:null};
-    if(mode==="ru") return cyr?{c:cyr,ru:null}:null;
-    return {c:lat,ru:cyr};
+    var res = {c:lat, ru:cyr};
+    if(mode==="en") res = {c:lat, ru:null, k:lat};
+    else if(mode==="ru") res = cyr?{c:cyr, ru:null, k:cyr}:null;
+    else {
+      res.k = e.key;
+      if(!res.k || res.k.length !== 1) res.k = lat;
+    }
+    return res;
   }
   m=/^(?:Digit|Numpad)([0-9])$/.exec(code);
-  if(m) return {c:m[1],ru:null};
+  if(m) return {c:m[1],ru:null,k:m[1]};
   return null;
 }
-function letMax(){ var n=Math.round(Number(cfg.ltr)); if(!(n>=1)) n=1; if(n>4) n=4; return n }
+function letMax(){ return 50; }
 function letterLabel(){
   if(!letters.length) return "";
-  return letters.map(function(L){ return String(L.ru||L.c).toUpperCase() }).join("");
+  return letters.map(function(L){ return String(L.k).toUpperCase() }).join("");
 }
 function passLetter(r){
   if(!letters.length) return true;
@@ -349,11 +354,38 @@ function clearKeep(){
   for(var k in keepVis){ delete keepVis[k]; any=true }
   if(any){ render(); renderCompact() }
 }
+function lettersToString() {
+  return letters.map(function(L) { return String(L.k); }).join("");
+}
+
 function onLetterKey(e){
   var t=e.target;
   if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.tagName==="SELECT"||t.isContentEditable)) return;
+  
+  if(e.key==="Enter"){
+    if(letters.length > 0){
+      e.preventDefault();
+      var name = lettersToString();
+      if(nameTaken(name)){
+        status("показан стол «"+name+"»");
+      } else {
+        addRow(name, null);
+        status("стол добавлен");
+      }
+      clearLetters();
+      return;
+    }
+  }
+
   if(e.code==="Space"||e.key===" "){
-    if(letters.length||cq){ e.preventDefault(); setCq(null); clearLetters() }
+    if(letters.length){
+      e.preventDefault();
+      letters.push({c:" ",ru:" ",k:" "});
+      orderDirty=true;
+      syncFilterUI(); render(); renderCompact();
+      return;
+    }
+    if(cq){ e.preventDefault(); setCq(null); clearLetters() }
     return;
   }
   if(e.key==="Escape"){
@@ -368,7 +400,7 @@ function onLetterKey(e){
   var L=keyLetter(e);
   if(!L) return;
   e.preventDefault();
-  if(lCons||letters.length>=letMax()) letters=[];
+  if(lCons) letters=[];
   lCons=0;
   letters.push(L); orderDirty=true;
   syncFilterUI(); render(); renderCompact();
@@ -382,19 +414,11 @@ function syncFilterUI(){
       m.title="поиск по началу: «"+letterLabel()+"» — Backspace убирает букву, Esc сбрасывает";
     }else{
       m.textContent=""; m.classList.remove("on"); m.classList.remove("byp");
-      m.title="поиск по первым буквам названия — Backspace убирает букву, пробел или Esc сбрасывают";
+      m.title="поиск по первым буквам названия — Backspace убирает букву, Esc сбрасывает";
     }
   }
   var ob=document.getElementById("onlyBtn");
   if(ob) ob.classList.toggle("byp",byp);
-  if(pipDoc){
-    var c=pipDoc.getElementById("cletter");
-    if(c){
-      var lbl=letters.length?letterLabel():"";
-      if(lbl){ c.textContent=lbl+" ✕"; c.style.display="inline-block" }
-      else { c.textContent=""; c.style.display="none" }
-    }
-  }
 }
 function syncStaleUI(){
   var mins=Math.round(Number(cfg.staleMin)||60);
@@ -402,10 +426,6 @@ function syncStaleUI(){
     :("скрыть столы, неактивные более "+mins+" мин");
   var b=document.getElementById("staleBtn");
   if(b){ b.classList.toggle("on",!!cfg.hideStale); b.title=t }
-  if(pipDoc){
-    var c=pipDoc.getElementById("cstale");
-    if(c){ c.className="csort"+(cfg.hideStale?" on":""); c.title=t }
-  }
 }
 function syncOnlyUI(){
   var byp=!!(cfg.onlyColored&&letters.length);
@@ -414,10 +434,6 @@ function syncOnlyUI(){
     :"показать только столы с цветом";
   var b=document.getElementById("onlyBtn");
   if(b){ b.classList.toggle("on",!!cfg.onlyColored); b.classList.toggle("byp",byp); b.title=t }
-  if(pipDoc){
-    var c=pipDoc.getElementById("conly");
-    if(c){ c.className="csort"+(cfg.onlyColored?" on":"")+(byp?" byp":""); c.title=t }
-  }
 }
 function toggleOnly(){
   cfg.onlyColored=!cfg.onlyColored; orderDirty=true; saveCfg(); syncOnlyUI(); syncFilterUI(); render(); renderCompact();
@@ -755,7 +771,7 @@ function applyRows(list){
             if(r.state==="green"){
               unmarkMyGreen(r.id);
               sndPlay(r.id, "alert.mp3");
-            } else if(r.state==="yellow"){
+            } else if(r.state==="yellow" && cfg.sndYellow !== false){
               unmarkMyGreen(r.id);
               sndPlay(r.id, "leave.mp3");
             }
@@ -765,7 +781,7 @@ function applyRows(list){
           unmarkMyGreen(r.id);
           if(r.state !== "yellow"){ sndStop(r.id); }
         }
-      }else if(r.state && firstData && (r.state==="green" || r.state==="yellow")){
+      }else if(r.state && firstData && (r.state==="green" || (r.state==="yellow" && cfg.sndYellow !== false))){
         unmarkMyGreen(r.id);
         sndPlay(r.id, r.state==="green" ? "alert.mp3" : "leave.mp3");
       }
@@ -1033,7 +1049,6 @@ bindCfg("nfs","nfs",true,10,32);
 bindCfg("ncol","ncol",false);bindCfg("nfw","nfw",false);
 bindCfg("staleMin","staleMin",true,5,1440);
 bindCfg("bhz","bhz",true,0.2,5);
-bindCfg("ltr","ltr",true,1,4);
 (function(){
   var el=document.getElementById("layout");
   if(!el) return;
@@ -1092,6 +1107,13 @@ if(sortBtn){
 syncSortUI();
 var dig=document.getElementById("digits");
 if(dig){ dig.checked=!!cfg.digits; dig.addEventListener("change",function(){cfg.digits=dig.checked;saveCfg();render()}) }
+var sndYEl=document.getElementById("sndY");
+if(sndYEl){ 
+  sndYEl.checked = cfg.sndYellow !== false; 
+  sndYEl.addEventListener("change",function(){ 
+    cfg.sndYellow = sndYEl.checked; saveCfg(); 
+  }); 
+}
 var sndEl=document.getElementById("snd");
 if(sndEl){ sndEl.checked=!!cfg.sound; sndEl.addEventListener("change",function(){ cfg.sound=sndEl.checked; saveCfg(); if(!cfg.sound) sndStopAll() }) }
 var blEl=document.getElementById("blink");
@@ -1134,22 +1156,8 @@ function pipCss(){
     ".cname{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:var(--cnfs,15px);color:var(--ncol,#e6e8eb);font-weight:var(--nfw,400)}",
     ".ctime{font-variant-numeric:tabular-nums;font-size:11px;color:#9aa4b2;min-width:30px;text-align:right}",
     ".ctime:empty{display:none}",
-    "#chead{display:flex;align-items:center;gap:4px;padding:4px 4px;flex:0 0 auto}",
-    "#cnew{flex:1 1 auto;min-width:0;background:#171b21;border:1px solid #262d36;border-radius:6px;padding:3px 5px;font-family:inherit;font-size:11px;color:inherit;outline:none;user-select:text;-webkit-user-select:text}",
-    "#cnew:focus{border-color:#3a4655}",
-    "#cnew.dup{border-color:#ef4444;box-shadow:0 0 0 2px rgba(239,68,68,.25);animation:shk .3s}",
-    "#cnew::placeholder{color:#5b6673}",
-    "@keyframes shk{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}",
-    ".sugg{position:fixed;z-index:99;background:#171b21;border:1px solid #2a323c;border-radius:7px;box-shadow:0 12px 28px rgba(0,0,0,.6);overflow:auto;max-height:180px;font-size:11px}",
-    ".sugg b{display:block;padding:5px 7px;cursor:pointer;color:#cfd6df;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:400}",
-    ".sugg b.on,.sugg b:hover{background:#243040;color:#fff}",
-    ".sugg i{display:block;padding:5px 7px;font-style:normal;color:#ef4444;background:#2a1416;border-bottom:1px solid #3a1a1d;font-size:10px}",
-    ".csort.byp{border-style:dashed;border-color:#7a6a3a;color:#e8cf8a}",
-    ".csort{flex:0 0 auto;background:#1b2129;border:1px solid #2a323c;border-radius:7px;color:#8b95a1;padding:3px 5px;cursor:pointer;font-family:inherit;font-size:10px;line-height:1;letter-spacing:.3px}",
-    ".csort.on{color:#9fd8a4;border-color:#33543c;background:#1a2a20}",
     ".cempty{color:#5b6673;font-size:12px;padding:8px 4px}",
-    "#cstat{flex:0 0 auto;font-size:11px;color:#5b6673;padding:2px 6px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
-    ".cchip{display:none;flex:0 0 auto;background:#243040;border:1px solid #3a4655;border-radius:7px;color:#e6e8eb;padding:3px 5px;cursor:pointer;font-family:inherit;font-size:10px;line-height:1;letter-spacing:.3px;max-width:60px;overflow:hidden;white-space:nowrap}"
+    "#cstat{flex:0 0 auto;font-size:11px;color:#5b6673;padding:2px 6px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"
   ].join("\n");
 }
 function applyCompactLook(){
@@ -1333,10 +1341,6 @@ function pipBind(){
     render(); 
     if(letters.length || cq){ setCq(null); clearLetters(); }
     
-    var inp=pipDoc.getElementById("cnew");
-    if(inp && pipDoc.activeElement!==inp && inp.value){ 
-      inp.value=""; setCq(null); 
-    }
     clearKeep();
     renderCompact();
   }, true);
@@ -1365,7 +1369,7 @@ function renderCompact(){
     if(!seen[k]){ var dead=pipRows[k]; if(dead.parentNode) dead.parentNode.removeChild(dead); delete pipRows[k] }
   }
   if(!ids.length){
-    var d=pipDoc.createElement("div"); d.id="cempty"; d.className="cempty"; d.textContent=(cq?("нет столов «"+cq+"», Enter — добавить"):(letters.length?("нет на «"+letterLabel()+"»"):(cfg.onlyColored?"нет столов с цветом":(cfg.hideStale?("нет активных за "+Math.round(Number(cfg.staleMin)||60)+" мин"):"Пусто"))));
+    var d=pipDoc.createElement("div"); d.id="cempty"; d.className="cempty"; d.textContent=(letters.length?("нет на «"+letterLabel()+"», Enter — добавить"):(cfg.onlyColored?"нет столов с цветом":(cfg.hideStale?("нет активных за "+Math.round(Number(cfg.staleMin)||60)+" мин"):"Пусто")));
     list.appendChild(d);
   }
   tickCompact(now());
@@ -1419,13 +1423,12 @@ function pipInit(win,isPip){
       var oldEm=doc.getElementById("cempty"); if(oldEm&&oldEm.parentNode) oldEm.parentNode.removeChild(oldEm);
     }
     pipWin=win; pipDoc=doc; pipRows={}; pipOpen=true;
-    pipHeader();
     applyCompactLook();
     pipBind();
     renderCompact();
     try{ win.addEventListener("resize",fitCompact) }catch(e){}
     var st2=doc.getElementById("cstat");
-    if(st2) st2.textContent="клик: цвет · ПКМ: снять";
+    if(st2) st2.textContent="печатайте название, Enter — добавить";
     var off=function(){ pipOpen=false; pipDoc=null; pipWin=null; pipRows={};
       var b=document.getElementById("pipBtn"); if(b) b.classList.remove("on"); };
     win.addEventListener("pagehide",off);
