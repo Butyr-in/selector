@@ -510,14 +510,24 @@ function currentOrder(){
   return frozenOrder;
 }
 /* ---------- звук: alert.mp3 — только чужие изменения ---------- */
-var own={}; /* id -> {st,t}: своё последнее действие, чтобы не озвучивать его эхо с сервера */
-function noteOwn(id,st){ if(id) own[id]={st:st,t:Date.now()} }
+var own={}; /* id -> [{st,t}, ...]: свои последние действия, чтобы не озвучивать эхо с сервера */
+function noteOwn(id,st){
+  if(!id) return;
+  var arr=own[id]||(own[id]=[]);
+  var t=Date.now();
+  arr.push({st:st,t:t});
+  for(var i=arr.length-1;i>=0;i--){ if(t-arr[i].t>30000) arr.splice(i,1) }
+}
 function ownEcho(id,st){
-  var o=own[id];
-  if(!o||o.st!==st) return false;
-  if(Date.now()>o.t+30000){ delete own[id]; return false }
-  delete own[id];
-  return true;
+  var arr=own[id];
+  if(!arr||!arr.length) return false;
+  var t=Date.now(), hit=false;
+  for(var i=0;i<arr.length;i++){
+    if(t-arr[i].t>30000){ arr.splice(i,1); i--; continue }
+    if(arr[i].st===st){ arr.splice(i,1); hit=true; break }
+  }
+  if(!arr.length) delete own[id];
+  return hit;
 }
 /* id зелёных, поставленных нами: такие строки не мигают (мигание — только для чужих покрасок) */
 var myGreen={}, K_MYG="rst.mygreen.v1";
@@ -552,28 +562,33 @@ function beep(){
   }catch(e){}
 }
 function sndStop(id){
-  var a=AU[id]; if(!a) return;
-  try{ a.pause(); a.currentTime=0 }catch(e){}
+  var arr=AU[id];
+  if(!arr) return;
+  for(var i=0;i<arr.length;i++){
+    try{ arr[i].pause(); arr[i].currentTime=0 }catch(e){}
+  }
+  delete AU[id];
 }
 function sndStopAll(){ for(var id in AU) sndStop(id) }
 function sndPlay(id, file){
   if(!cfg.sound) return;
   file = file || "alert.mp3";
-  sndStop(id);
-  var a;
   try{
-    a=AU[id];
-    if(!a || a._file !== file){
-      a = new Audio(file);
-      a._file = file;
-      a.preload="auto";
-      a.addEventListener("error",function(){ a._bad=1 });
-      AU[id]=a;
-    }
-    a.currentTime=0;
-    var p=a.play();
-    if(p&&p.catch) p.catch(function(){ if(a._bad) beep() });
-    if(a._bad) beep();
+    var a = new Audio(file);
+    a.preload = "auto";
+    var beeped = false;
+    function doBeep(){ if(beeped) return; beeped = true; beep() }
+    a.addEventListener("error", doBeep);
+    var arr = AU[id] || (AU[id] = []);
+    arr.push(a);
+    a.addEventListener("ended", function(){
+      var lst = AU[id]; if(!lst) return;
+      var idx = lst.indexOf(a);
+      if(idx > -1) lst.splice(idx,1);
+      if(!lst.length) delete AU[id];
+    });
+    var p = a.play();
+    if(p && p.catch) p.catch(doBeep);
   }catch(e){ beep() }
 }
 
