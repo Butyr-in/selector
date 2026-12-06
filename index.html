@@ -761,7 +761,10 @@ function applyRows(list){
             }
           }
         }
-        if(cur.state==="green"&&r.state!=="green"){ sndStop(r.id); unmarkMyGreen(r.id) }
+        if(cur.state==="green" && r.state!=="green"){
+          unmarkMyGreen(r.id);
+          if(r.state !== "yellow"){ sndStop(r.id); }
+        }
       }else if(r.state && firstData && (r.state==="green" || r.state==="yellow")){
         unmarkMyGreen(r.id);
         sndPlay(r.id, r.state==="green" ? "alert.mp3" : "leave.mp3");
