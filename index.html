@@ -349,7 +349,7 @@ function compactSay(msg){
 function emptyText(){
   if(!Object.keys(rows).length) return "Пусто. Добавьте стол сверху.";
   if(cq) return "Нет столов «"+cq+"», нажмите Enter, чтобы добавить";
-  if(letters.length) return "Нет столов на «"+letterLabel()+"»";
+  if(letters.length) return "Нет столов «"+letterLabel()+"», нажмите Enter, чтобы добавить";
   if(cfg.onlyColored) return "Нет столов с цветом";
   if(cfg.hideStale) return "Нет активных за "+Math.round(Number(cfg.staleMin)||60)+" мин";
   return "Ничего не найдено";
@@ -643,7 +643,23 @@ function resetTimer(id){
   var r=rows[id]; if(!r||!r.state)return;
   r.expiresAt=now()+dur(r.state); touch(r); render();
 }
-function removeRow(id){sndStop(id);unmarkMyGreen(id);delete AU[id];delete keepVis[id];delete own[id];delete rows[id];gone[id]=1;delete dirty[id];if(touchAt[id]){delete touchAt[id];saveTouch()}saveRows();render();scheduleSync()}
+function removeRow(id){
+  sndStop(id);
+  unmarkMyGreen(id);
+  delete AU[id];
+  delete keepVis[id];
+  delete own[id];
+  
+  // Вызываем готовую функцию dropRow, которая ставит защиту от воскрешения
+  dropRow(id, now());
+  
+  gone[id]=1;
+  delete dirty[id];
+  if(touchAt[id]){delete touchAt[id];saveTouch()}
+  saveRows();
+  render();
+  scheduleSync();
+}
 function capName(v){
   var s=String(v==null?"":v).trim();
   if(!cfg.cap||!s) return s;
@@ -1380,7 +1396,7 @@ function renderCompact(){
     if(!seen[k]){ var dead=pipRows[k]; if(dead.parentNode) dead.parentNode.removeChild(dead); delete pipRows[k] }
   }
   if(!ids.length){
-    var d=pipDoc.createElement("div"); d.id="cempty"; d.className="cempty"; d.textContent=(letters.length?("нет на «"+letterLabel()+"», Enter — добавить"):(cfg.onlyColored?"нет столов с цветом":(cfg.hideStale?("нет активных за "+Math.round(Number(cfg.staleMin)||60)+" мин"):"Пусто")));
+    var d=pipDoc.createElement("div"); d.id="cempty"; d.className="cempty"; d.textContent=(letters.length?("нет «"+letterLabel()+"», Enter — добавить"):(cfg.onlyColored?"нет столов с цветом":(cfg.hideStale?("нет активных за "+Math.round(Number(cfg.staleMin)||60)+" мин"):"Пусто")));
     list.appendChild(d);
   }
   tickCompact(now());
