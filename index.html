@@ -40,7 +40,6 @@ button:hover{background:#232b35}
 .row.green{--tint:var(--c-green,#22c55e);border-color:var(--c-green-border,rgba(34,197,94,.45))}
 .row.red{--tint:var(--c-red,#ef4444);border-color:var(--c-red-border,rgba(239,68,68,.45))}
 .row.yellow{--tint:var(--c-yellow,#eab308);border-color:var(--c-yellow-border,rgba(234,179,8,.45))}
-.row.grp::after{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:#54616f;z-index:2;pointer-events:none}
 .row>*{position:relative;z-index:1}
 .row{touch-action:manipulation}
 @keyframes rblink{0%,49.99%{opacity:var(--a,0)}50%,100%{opacity:calc(var(--a,0)*.1)}}
@@ -51,7 +50,7 @@ button:hover{background:#232b35}
 .nwrap{flex:1;min-width:0;display:flex;border-radius:7px}
 .name{flex:1;min-width:0;background:transparent;border:0;padding:9px 2px;outline:none;border-radius:7px;pointer-events:none;text-overflow:ellipsis;font-size:var(--nfs,15px);color:var(--ncol,#e6e8eb);font-weight:var(--nfw,400)}
 @media (hover:hover){
-  .nwrap:hover .name:not(.editing){background:rgba(255,255,255,.055);text-shadow:0 0 11px rgba(230,232,235,.3);color:var(--ncol,#e6e8eb);color:color-mix(in srgb,var(--ncol,#e6e8eb) 80%,#fff)}
+  .row:hover::after{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:rgba(255,255,255,.4);z-index:2;pointer-events:none}
 }
 .name.editing{pointer-events:auto;background:#0b0e12;padding-left:8px;user-select:text}
 .timer{font-variant-numeric:tabular-nums;font-size:13px;color:#9aa4b2;min-width:50px;text-align:right}
@@ -73,12 +72,12 @@ input.dup{border-color:#ef4444;box-shadow:0 0 0 2px rgba(239,68,68,.25);animatio
 <body>
 <header>
   <input id="search" placeholder="Новый стол или поиск — Enter" autocomplete="off" style="flex:1;min-width:0">
-  <button id="sortBtn" title="сортировка">А–Я</button>
-  <button id="pipBtn" title="компактное окно">⧉</button>
-  <button id="staleBtn" title="скрыть неактивные">◔</button>
-  <button id="onlyBtn" title="показать только столы с цветом">◉</button>
-  <button id="letterChip" class="chip" title="поиск по первым буквам названия — Backspace убирает букву, пробел или Esc сбрасывают"></button>
-  <button id="cfgBtn" title="настройки">⚙</button>
+  <button id="sortBtn" title="Сортировка">А–Я</button>
+  <button id="pipBtn" title="Компактное окно">⧉</button>
+  <button id="staleBtn" title="Скрыть неактивные">◔</button>
+  <button id="onlyBtn" title="Показать только столы с цветом">◉</button>
+  <button id="letterChip" class="chip" title="Поиск по первым буквам названия — Backspace убирает букву, пробел или Esc сбрасывают"></button>
+  <button id="cfgBtn" title="Настройки">⚙</button>
 </header>
 <div id="panel">
   <div class="grp-h">Цвета и таймеры</div>
@@ -91,7 +90,6 @@ input.dup{border-color:#ef4444;box-shadow:0 0 0 2px rgba(239,68,68,.25);animatio
 
   <div class="grp-h">Внешний вид</div>
   <label><input id="digits" type="checkbox" style="width:auto"> Показывать цифры</label>
-  <label><input id="grp" type="checkbox" style="width:auto"> Линия между буквами</label>
   <label>Ширина, px <input id="w" type="number" min="360" max="2400" step="20"></label>
   <label>Высота строки <input id="rh" type="number" min="0" max="96" step="2" title="0 — авто"></label>
   <label>Шрифт, px <input id="nfs" type="number" min="10" max="32" step="1"></label>
@@ -109,9 +107,9 @@ input.dup{border-color:#ef4444;box-shadow:0 0 0 2px rgba(239,68,68,.25);animatio
   <label><input id="cap" type="checkbox" style="width:auto"> Названия с заглавной буквы</label>
 
   <div class="grp-h">Сброс при потере фокуса</div>
-  <label><input id="resetBlur" type="checkbox" style="width:auto"> при потере фокуса</label>
-  <label><input id="resetHide" type="checkbox" style="width:auto"> при скрытии окна</label>
-  <label><input id="resetClick" type="checkbox" style="width:auto"> при клике по пустому месту</label>
+  <label><input id="resetBlur" type="checkbox" style="width:auto"> При потере фокуса</label>
+  <label><input id="resetHide" type="checkbox" style="width:auto"> При скрытии окна</label>
+  <label><input id="resetClick" type="checkbox" style="width:auto"> При клике по пустому месту</label>
 
   <div class="grp-h">Звук и мигание</div>
   <label><input id="snd" type="checkbox" style="width:auto"> Звук — зелёный (другой пользователь)</label>
@@ -126,17 +124,18 @@ input.dup{border-color:#ef4444;box-shadow:0 0 0 2px rgba(239,68,68,.25);animatio
   <div class="grp-h" style="justify-content:flex-end"><button id="reset">Сбросить цвета</button></div>
 </div>
 <div id="list"></div>
-<footer><span id="st">…</span><span id="hint">клик — зелёный; ПКМ — красный / снять; буквы — поиск по началу, Backspace — убрать букву; Esc — сброс; удержание — название</span></footer>
+<footer><span id="st" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0"><span id="stTxt">…</span> <span id="stats"></span></span><span id="hint">ЛКМ — зелёный; ПКМ — красный / снять; буквы — поиск по началу, Backspace — убрать букву; Esc — сброс; удержание — название</span></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>
 (function(){
 "use strict";
 var K_ROWS="rst.rows.v1", K_CFG="rst.cfg.v1", K_TOUCH="rst.touch.v1";
-var cfg=Object.assign({gm:30,rm:30,ym:5,cgreen:"#22c55e",cred:"#ef4444",cyellow:"#eab308",digits:false,w:760,rh:0,cw:260,ch:560,nfs:15,ncol:"#e6e8eb",nfw:400,sort:"name",staleMin:60,hideStale:false,onlyColored:false,grp:true,sound:false,blink:true,bhz:1.5,cap:false,sbUrl:"",sbKey:"",resetBlur:true,resetHide:true,resetClick:true},read(K_CFG));var rows=read(K_ROWS)||{};
+var cfg=Object.assign({gm:30,rm:30,ym:5,cgreen:"#22c55e",cred:"#ef4444",cyellow:"#eab308",digits:false,w:760,rh:0,cw:260,ch:560,nfs:15,ncol:"#e6e8eb",nfw:400,sort:"name",staleMin:60,hideStale:false,onlyColored:false,sound:false,blink:true,bhz:1.5,cap:false,sbUrl:"",sbKey:"",resetBlur:true,resetHide:true,resetClick:true},read(K_CFG));var rows=read(K_ROWS)||{};
 var touchAt=read(K_TOUCH)||{};
 var pendAt={}, letters=[], lCons=0, keepVis={}, cq=null, sayT=null;
 var frozenOrder=null, orderDirty=true;
 var els={}, offset=0, sse=null, errs=0, dirty={}, gone={}, pushing=false, again=false, lastSync=0, pullTimer=null;
+var sessionStart=Date.now(), statGreen=0, statRed=0;
 
 function read(k){try{var s=localStorage.getItem(k);return s?JSON.parse(s):null}catch(e){return null}}
 function saveRows(){try{localStorage.setItem(K_ROWS,JSON.stringify(rows))}catch(e){}}
@@ -179,7 +178,7 @@ for(var id in rows) rows[id]=norm(rows[id]);
 
 /* ---------- DOM ---------- */
 var listEl=document.getElementById("list");
-var stEl=document.getElementById("st");
+var stEl=document.getElementById("stTxt");
 var searchEl=document.getElementById("search");
 
 function makeRow(id){
@@ -213,7 +212,7 @@ function makeRow(id){
     if(rows[id]&&nameTaken(rows[id].name,id)){
       var prev=(inp._prev!=null?inp._prev:rows[id].name);
       rows[id].name=prev; inp.value=prev; rows[id].updatedAt=now(); dirty[id]=1; saveRows(); scheduleSync();
-      flashDup(inp,"такой стол уже есть — имя возвращено");
+      flashDup(inp,"Такой стол уже есть — имя возвращено");
     }
     render();
   });
@@ -364,7 +363,7 @@ function compactSay(msg){
   var s=pipDoc.getElementById("cstat"); if(!s) return;
   s.textContent=msg;
   clearTimeout(sayT);
-  sayT=setTimeout(function(){ if(pipDoc){ var x=pipDoc.getElementById("cstat"); if(x) x.textContent="клик: цвет · ПКМ: снять" } },1800);
+  sayT=setTimeout(function(){ if(pipDoc){ var x=pipDoc.getElementById("cstat"); if(x) x.textContent="Клик: цвет · ПКМ: снять" } },1800);
 }
 function emptyText(){
   if(!Object.keys(rows).length) return "Пусто. Добавьте стол сверху.";
@@ -457,10 +456,10 @@ function onLetterKey(e){
       e.preventDefault();
       var name = lettersToString();
       if(nameTaken(name)){
-        status("показан стол «"+name+"»");
+        status("Показан стол «"+name+"»");
       } else {
         addRow(name, null);
-        status("стол добавлен");
+        status("Стол добавлен");
       }
       clearLetters();
       return;
@@ -501,10 +500,10 @@ function syncFilterUI(){
   if(m){
     if(letters.length){
       m.textContent=letterLabel()+" ✕"; m.classList.add("on"); m.classList.toggle("byp",byp);
-      m.title="поиск по началу: «"+letterLabel()+"» — Backspace убирает букву, Esc сбрасывает";
+      m.title="Поиск по началу: «"+letterLabel()+"» — Backspace убирает букву, Esc сбрасывает";
     }else{
       m.textContent=""; m.classList.remove("on"); m.classList.remove("byp");
-      m.title="поиск по первым буквам названия — Backspace убирает букву, Esc сбрасывает";
+      m.title="Поиск по первым буквам названия — Backspace убирает букву, Esc сбрасывает";
     }
   }
   var ob=document.getElementById("onlyBtn");
@@ -512,16 +511,16 @@ function syncFilterUI(){
 }
 function syncStaleUI(){
   var mins=Math.round(Number(cfg.staleMin)||60);
-  var t=cfg.hideStale?("скрыты неактивные более "+mins+" мин — нажмите, чтобы показать все")
-    :("скрыть столы, неактивные более "+mins+" мин");
+  var t=cfg.hideStale?("Скрыты неактивные более "+mins+" мин — нажмите, чтобы показать все")
+    :("Скрыть столы, неактивные более "+mins+" мин");
   var b=document.getElementById("staleBtn");
   if(b){ b.classList.toggle("on",!!cfg.hideStale); b.title=t }
 }
 function syncOnlyUI(){
   var byp=!!(cfg.onlyColored&&letters.length);
   var t=cfg.onlyColored
-    ?(letters.length?("только с цветом — буквы «"+letterLabel()+"» приоткрывают фильтр"):"показаны только столы с цветом — нажмите, чтобы показать все")
-    :"показать только столы с цветом";
+    ?(letters.length?("Только с цветом — буквы «"+letterLabel()+"» приоткрывают фильтр"):"Показаны только столы с цветом — нажмите, чтобы показать все")
+    :"Показать только столы с цветом";
   var b=document.getElementById("onlyBtn");
   if(b){ b.classList.toggle("on",!!cfg.onlyColored); b.classList.toggle("byp",byp); b.title=t }
 }
@@ -706,7 +705,7 @@ function touch(r){r.updatedAt=now();dirty[r.id]=1;saveRows();scheduleSync()}
 function paintGreen(id){
   var r=rows[id]; if(!r) return;
   pushUndo(id);
-  
+  if(r.state!=="green") statGreen++;
   // Если стол уже зелёный — снимаем цвет при повторном клике
   if (r.state === "green") {
     r.state = null;
@@ -729,6 +728,7 @@ function paintGreen(id){
   noteOwn(id,"green");
   markActive(id); touch(r);
   resetSearch(); render();
+  if(typeof updateStats==="function") updateStats();
   /* свой клик не озвучиваем — звук только на чужие изменения */
 }
 function paintYellowToggle(id){
@@ -746,12 +746,14 @@ function paintRedToggle(id){
   var r=rows[id]; if(!r) return;
   pushUndo(id);
   if(r.state==="red"){ removeColor(id); return }
+  statRed++;
   r.state="red";
   r.expiresAt=now()+dur("red");
   delete keepVis[id];
   sndStop(id); unmarkMyGreen(id); noteOwn(id,"red");
   markActive(id); touch(r);
   resetSearch(); render();
+  if(typeof updateStats==="function") updateStats();
 }
 function removeColor(id){
   var r=rows[id]; if(!r) return;
@@ -799,12 +801,12 @@ function flashDup(el,msg){
     clearTimeout(el._dupT);
     el._dupT=setTimeout(function(){ el.classList.remove("dup") },1500);
   }
-  status(msg||"такой стол уже есть");
-  compactSay(msg||"такой стол уже есть");
+  status(msg||"Такой стол уже есть");
+  compactSay(msg||"Такой стол уже есть");
 }
 function addRow(name,srcEl){
   name=capName(String(name||"")).slice(0,80); if(!name) return false;
-  if(nameTaken(name)){ flashDup(srcEl,"такой стол уже есть"); return false }
+  if(nameTaken(name)){ flashDup(srcEl,"Такой стол уже есть"); return false }
   var maxPos=0;
   for(var kk in rows){ var pp=Number(rows[kk].pos)||0; if(pp>maxPos) maxPos=pp }
   var r=norm({id:uid(),name:name,state:null,expiresAt:null,updatedAt:now(),pos:maxPos+1000});
@@ -874,6 +876,25 @@ function tick(){
   tickCompact(t);
 }
 setInterval(tick,250);
+function fmtStatTime(ms){
+  var s=Math.max(0,Math.floor(ms/1000));
+  var h=Math.floor(s/3600); s%=3600;
+  var m=Math.floor(s/60); s%=60;
+  var pad=function(n){ return n<10?"0"+n:String(n) };
+  return pad(h)+":"+pad(m)+":"+pad(s);
+}
+function updateStats(){
+  var el=document.getElementById("stats");
+  if(!el) return;
+  var mins=Math.floor((Date.now()-sessionStart)/60000);
+  var gCol=cfg.cgreen||"#22c55e";
+  var rCol=cfg.cred||"#ef4444";
+  el.innerHTML='('+mins+' мин) · '
+    +'<span style="display:inline-flex;align-items:center;gap:3px;vertical-align:middle"><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:'+gCol+'"></span>'+statGreen+'</span> · '
+    +'<span style="display:inline-flex;align-items:center;gap:3px;vertical-align:middle"><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:'+rCol+'"></span>'+statRed+'</span>';
+}
+setInterval(updateStats,60000);
+updateStats();
 
 /* ---------- синхронизация (Supabase REST + realtime) ---------- */
 function status(txt){var line=txt+(/\d{2}:\d{2}:\d{2}$/.test(txt)?"":" · "+new Date().toLocaleTimeString());stEl.textContent=line;if(pipDoc){var cs=pipDoc.getElementById("cstat");if(cs)cs.textContent=line}}
@@ -942,7 +963,7 @@ if(!ownEcho(r.id,r.state)){
 }
 
 function scheduleSync(){
-  if(!sbOn()){ status("локально: правки только на этом устройстве"); return }
+  if(!sbOn()){ status("Локально: правки только на этом устройстве"); return }
   if(pushing){again=true;return}
   pushing=true;again=false;
   var out=[],del=[];
@@ -962,13 +983,13 @@ function scheduleSync(){
      if(!payload.length){pushing=false;if(again)scheduleSync();return};
      return fetch(tbl(),{method:"POST",headers:hdrs({Prefer:"resolution=merge-duplicates,return=representation"}),body:JSON.stringify(payload)})
        .then(function(r){ if(!r.ok) throw 0; return r.json() })
-       .then(function(list){ errs=0; applyRows(list); lastSync=Date.now(); status("синхронизировано "+new Date().toLocaleTimeString()); });
+       .then(function(list){ errs=0; applyRows(list); lastSync=Date.now(); status("Синхронизировано "+new Date().toLocaleTimeString()); });
    })
    .catch(function(){
      errs++;
      out.forEach(function(r){dirty[r.id]=1});
      del.forEach(function(d){gone[d]=1});
-     status("нет связи — правки ждут в очереди");
+     status("Нет связи — правки ждут в очереди");
    })
    .then(function(){ pushing=false; if(again)scheduleSync(); });
 }
@@ -978,13 +999,13 @@ function pull(){
   return fetch(tbl()+"?select=*",{headers:hdrs(),cache:"no-store"})
     .then(function(r){ if(!r.ok) throw 0; return r.json() })
     .then(function(list){ errs=0; applyRows(list); firstData=true })
-    .catch(function(){ errs++; status("нет связи") });
+    .catch(function(){ errs++; status("Нет связи") });
 }
 
 var rtClient=null, rtCh=null, rtSig="";
 function listen(){
   if(rtCh){try{rtClient&&rtClient.removeChannel(rtCh)}catch(e){} rtCh=null}
-  if(!sbOn()){ status("локальный режим"); return }
+  if(!sbOn()){ status("Локальный режим"); return }
   if(window.supabase){
     try{
       var sig=sbUrl()+"|"+sbKey();
@@ -999,7 +1020,7 @@ function listen(){
           }
           var x=p.new; if(x&&x.id) applyRows([x]);
         })
-        .subscribe(function(st){ if(st==="SUBSCRIBED") status("realtime: онлайн") });
+        .subscribe(function(st){ if(st==="SUBSCRIBED") status("Realtime: онлайн") });
     }catch(e){ rtCh=null }
   }
   if(!pullTimer){
@@ -1010,8 +1031,9 @@ function listen(){
 
 function boot(){
   render();
-  if(!sbOn()){ status("локальный режим: правки только на этом устройстве"); return }
-  pull().then(function(){ orderDirty=true; render(); status("подключено"); listen(); });
+  updateStats(); // <-- Добавили вызов здесь
+  if(!sbOn()){ status("Локальный режим: правки только на этом устройстве"); return }
+  pull().then(function(){ orderDirty=true; render(); status("Подключено"); listen(); });
   if(!pullTimer){ pullTimer=setInterval(pull,4000); window.addEventListener("focus",pull); }
 }
 
@@ -1050,7 +1072,7 @@ function makeSuggest(input,doc,onPick){
     items=out;
     if(ci>=items.length) ci=items.length-1;
     if(dup){
-      var hd=doc.createElement("i"); hd.textContent="уже есть в списке"; box.appendChild(hd);
+      var hd=doc.createElement("i"); hd.textContent="Уже есть в списке"; box.appendChild(hd);
     }
     for(var j=0;j<out.length;j++){
       var b=doc.createElement("b"); b.dataset.i=String(j); b.textContent=out[j].name;
@@ -1132,13 +1154,13 @@ searchEl.addEventListener("keydown",function(e){
   var val=this.value.trim(); if(!val)return;
   
   if(nameTaken(val)){ 
-    status("показан стол «"+val+"»"); 
+    status("Показан стол «"+val+"»"); 
   } else {
     if(addRow(val,this)){ 
       this.value = ""; 
       setCq(null); 
       clearLetters();
-      status("стол добавлен");
+      status("Стол добавлен");
       orderDirty = true;
       render();
       this.blur();
@@ -1167,7 +1189,7 @@ function bindCfg(id,key,isNum,min,max,allowZero){
     if(key==="staleMin") orderDirty=true;
     saveCfg(); applyLook(); render();
     if(key==="sbUrl"||key==="sbKey"){boot();}
-    if(key==="cw"||key==="ch"){status("размер компакта — при следующем открытии")}
+    if(key==="cw"||key==="ch"){status("Размер компакта — при следующем открытии")}
   });
 }
 
@@ -1189,6 +1211,7 @@ function applyLook(){
   var hz=Number(cfg.bhz); if(!(hz>=0.2)) hz=1.5; if(hz>5) hz=5;
   document.documentElement.style.setProperty("--bdur",Math.round(1000/hz)+"ms");
   applyCompactLook();
+  if(typeof updateStats==="function") updateStats();
 }
 bindCfg("gm","gm",true);bindCfg("rm","rm",true);
 bindCfg("ym","ym",true,1,1440);
@@ -1230,9 +1253,9 @@ function syncSortUI(){
   if(b){
     b.textContent=(m==="name_desc"?"Я–А":(m==="recent"?"⏱":"А–Я"));
     b.className="az";
-    b.title=(m==="name_desc"?"по алфавиту Я–А — нажмите: свежие сверху"
-      :(m==="recent"?"свежие сверху — нажмите: А–Я"
-      :"по алфавиту А–Я — нажмите: Я–А"));
+    b.title=(m==="name_desc"?"По алфавиту Я–А — нажмите: свежие сверху"
+      :(m==="recent"?"Свежие сверху — нажмите: А–Я"
+      :"По алфавиту А–Я — нажмите: Я–А"));
   }
   if(pipDoc) syncCompactSort();
 }
@@ -1268,8 +1291,6 @@ var sndEl=document.getElementById("snd");
 if(sndEl){ sndEl.checked=!!cfg.sound; sndEl.addEventListener("change",function(){ cfg.sound=sndEl.checked; saveCfg(); if(!cfg.sound) sndStopAll() }) }
 var blEl=document.getElementById("blink");
 if(blEl){ blEl.checked=!!cfg.blink; blEl.addEventListener("change",function(){ cfg.blink=blEl.checked; saveCfg(); render() }) }
-var grpEl=document.getElementById("grp");
-if(grpEl){ grpEl.checked=!!cfg.grp; grpEl.addEventListener("change",function(){cfg.grp=grpEl.checked;saveCfg();render()}) }
 var capEl=document.getElementById("cap");
 if(capEl){ capEl.checked=!!cfg.cap; capEl.addEventListener("change",function(){ cfg.cap=capEl.checked; saveCfg() }) }
 var rbEl=document.getElementById("resetBlur");
@@ -1299,13 +1320,12 @@ function pipCss(){
     "#cwrap{padding:0;height:100vh;display:flex;flex-direction:column;min-height:0}",
     "#clist{display:flex;flex-direction:column;gap:0;flex:1 1 auto;min-height:0;overflow:hidden;border-top:1px solid #222932}",
     ".crow{position:relative;display:flex;align-items:center;gap:6px;padding:2px 8px;min-height:var(--crh,28px);background:#151a20;border:0;border-bottom:1px solid #222932;border-radius:0;--a:0;--tint:transparent;cursor:pointer;overflow:hidden}",
-    ".crow:hover{background:#1c232c}",
+    ".crow:hover::after{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:rgba(255,255,255,.35);z-index:2;pointer-events:none}",
     ".crow::before{content:'';position:absolute;inset:0;border-radius:0;pointer-events:none;background:var(--tint);opacity:var(--a,0)}",
     ".crow.green{--tint:var(--c-green,#22c55e);border-color:var(--c-green-border,rgba(34,197,94,.45))}",
     ".crow.red{--tint:var(--c-red,#ef4444);border-color:var(--c-red-border,rgba(239,68,68,.45))}",
     ".crow.yellow{--tint:var(--c-yellow,#eab308);border-color:var(--c-yellow-border,rgba(234,179,8,.45))}",
     ".crow.kept{box-shadow:inset 3px 0 0 #7a6a3a}",
-    ".crow.grp::after{content:'';position:absolute;left:0;right:0;top:0;height:2px;background:#54616f;z-index:2;pointer-events:none}",
     ".crow>*{position:relative;z-index:1}",
     "@keyframes rblink{0%,49.99%{opacity:var(--a,0)}50%,100%{opacity:calc(var(--a,0)*.1)}}",
     ".crow.blink::before{animation:rblink var(--bdur,700ms) linear infinite}",
@@ -1397,13 +1417,13 @@ function pipHeader(){
         e.preventDefault();
         var val=inp.value.trim(); if(!val) return;
         if(nameTaken(val)){
-          status("показан стол «"+val+"»");
+          status("Показан стол «"+val+"»");
         } else {
           if(addRow(val,inp)){
             inp.value = ""; 
             setCq(null); 
             clearLetters();
-            status("стол добавлен");
+            status("Стол добавлен");
             orderDirty = true;
             render();
             try{ inp.blur() }catch(_){}
@@ -1434,7 +1454,7 @@ function syncCompactSort(){
   var rec=cfg.sort==="recent";
   b.textContent=rec?"⏱":"А–Я";
   b.className="csort"+(rec?" on":"");
-  b.title=rec?"свежие сверху — нажмите: по алфавиту":"по алфавиту — нажмите: свежие сверху";
+  b.title=rec?"Свежие сверху — нажмите: по алфавиту":"По алфавиту — нажмите: свежие сверху";
 }
 function pipRow(id){
   var el=pipRows[id];
@@ -1525,7 +1545,7 @@ function renderCompact(){
     if(!seen[k]){ var dead=pipRows[k]; if(dead.parentNode) dead.parentNode.removeChild(dead); delete pipRows[k] }
   }
   if(!ids.length){
-    var d=pipDoc.createElement("div"); d.id="cempty"; d.className="cempty"; d.textContent=(letters.length?("нет «"+letterLabel()+"», Enter — добавить"):(cfg.onlyColored?"нет столов с цветом":(cfg.hideStale?("нет активных за "+Math.round(Number(cfg.staleMin)||60)+" мин"):"Пусто")));
+    var d=pipDoc.createElement("div"); d.id="cempty"; d.className="cempty"; d.textContent=(letters.length?("Нет «"+letterLabel()+"», Enter — добавить"):(cfg.onlyColored?"Нет столов с цветом":(cfg.hideStale?("Нет активных за "+Math.round(Number(cfg.staleMin)||60)+" мин"):"Пусто")));
     list.appendChild(d);
   }
   tickCompact(now());
@@ -1584,13 +1604,13 @@ function pipInit(win,isPip){
     renderCompact();
     try{ win.addEventListener("resize",fitCompact) }catch(e){}
     var st2=doc.getElementById("cstat");
-    if(st2) st2.textContent="печатайте название, Enter — добавить";
+    if(st2) st2.textContent="Печатайте название, Enter — добавить";
     var off=function(){ pipOpen=false; pipDoc=null; pipWin=null; pipRows={};
       var b=document.getElementById("pipBtn"); if(b) b.classList.remove("on"); };
     win.addEventListener("pagehide",off);
     win.addEventListener("beforeunload",off);
     var b=document.getElementById("pipBtn"); if(b) b.classList.add("on");
-  }catch(e){ status("компакт: "+e.message) }
+  }catch(e){ status("Компакт: "+e.message) }
 }
 function closeCompact(){
   try{ if(pipWin) pipWin.close() }catch(e){}
@@ -1610,13 +1630,13 @@ function openCompact(){
 }
 function openPopup(){
   var win=window.open("","tables_compact","width="+cw()+",height="+ch()+",menubar=no,toolbar=no,location=no,status=no");
-  if(!win){ status("компакт: окно заблокировано"); return }
+  if(!win){ status("Компакт: окно заблокировано"); return }
   pipInit(win,false);
 }
 var pipBtnEl=document.getElementById("pipBtn");
 if(pipBtnEl){
   pipBtnEl.addEventListener("click",function(e){ e.stopPropagation(); openCompact() });
-  pipBtnEl.title=pipSupported()?"компактное окно поверх остальных":"отдельное компактное окно";
+  pipBtnEl.title=pipSupported()?"Компактное окно поверх остальных":"отдельное компактное окно";
 }
 
 /* ---------- горячие клавиши, фокус ---------- */
