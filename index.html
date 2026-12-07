@@ -100,6 +100,7 @@ input.dup{border-color:#ef4444;box-shadow:0 0 0 2px rgba(239,68,68,.25);animatio
   <div class="grp-h">Компактное окно</div>
   <label>Ширина <input id="cw" type="number" min="200" max="700" step="10"></label>
   <label>Высота <input id="ch" type="number" min="200" max="1000" step="10"></label>
+  <label><input id="cstat" type="checkbox" style="width:auto"> Показывать футер</label>
 
   <div class="grp-h">Поведение и фильтры</div>
   <label>Порядок <select id="sortMode"><option value="name">А–Я</option><option value="name_desc">Я–А</option><option value="recent">свежие сверху</option></select></label>
@@ -911,7 +912,7 @@ function updateStats(){
 updateStats(); // один раз при загрузке
 
 /* ---------- синхронизация (Supabase REST + realtime) ---------- */
-function status(txt){var line=txt+(/\d{2}:\d{2}:\d{2}$/.test(txt)?"":" "+new Date().toLocaleTimeString());stEl.textContent=line;if(pipDoc){var cs=pipDoc.getElementById("cstat");if(cs)cs.textContent=line}}
+function status(txt){var line=txt+(/\d{2}:\d{2}:\d{2}$/.test(txt)?"":" "+new Date().toLocaleTimeString());stEl.textContent=line;if(pipDoc){var cs=pipDoc.getElementById("cstatL");if(cs)cs.textContent=line}}
 function sbOn(){return !!(cfg.sbUrl&&cfg.sbKey)}
 function sbUrl(){
   var u=String(cfg.sbUrl||"").trim();
@@ -1230,6 +1231,15 @@ bindCfg("ym","ym",true,1,1440);
 bindCfg("cgreen","cgreen",false);bindCfg("cred","cred",false);bindCfg("cyellow","cyellow",false);
 bindCfg("w","w",true,360,2400);bindCfg("rh","rh",true,0,96,true);
 bindCfg("cw","cw",true,200,700);bindCfg("ch","ch",true,200,1000);
+var cstatEl=document.getElementById("cstat");
+if(cstatEl){ 
+  cstatEl.checked = cfg.cstat !== false; 
+  cstatEl.addEventListener("change", function(){ 
+    cfg.cstat = cstatEl.checked; 
+    saveCfg(); 
+    applyCompactLook(); 
+  }); 
+}
 bindCfg("nfs","nfs",true,10,32);
 bindCfg("ncol","ncol",false);bindCfg("nfw","nfw",false);
 bindCfg("staleMin","staleMin",true,5,1440);
@@ -1340,12 +1350,18 @@ function pipCss(){
     ".ctime{font-variant-numeric:tabular-nums;font-size:11px;color:var(--ncol,#e6e8eb);min-width:30px;text-align:right;opacity:.8}",
     ".ctime:empty{display:none}",
     ".cempty{color:#5b6673;font-size:var(--cnfs,15px);font-weight:var(--nfw,400);padding:8px 4px}",
-".cempty .empty-name{color:var(--ncol,#e6e8eb)}",
-    "#cstat{flex:0 0 auto;font-size:11px;color:#5b6673;padding:2px 6px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"
+    ".cempty .empty-name{color:var(--ncol,#e6e8eb)}",
+    "#cstat{flex:0 0 auto;font-size:11px;color:#5b6673;padding:2px 6px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;justify-content:space-between}",
+    "#cstatL{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+    "#cstatR{white-space:nowrap}"
   ].join("\n");
 }
 function applyCompactLook(){
   if(!pipDoc) return;
+  var stat = pipDoc.getElementById("cstat");
+  if (stat) {
+    stat.style.display = (cfg.cstat !== false) ? "" : "none";
+  }
   var cs=getComputedStyle(document.documentElement), rt=pipDoc.documentElement;
   var vars=["--nfs","--ncol","--nfw"];
   for(var i=0;i<vars.length;i++){ var v=cs.getPropertyValue(vars[i]); if(v) rt.style.setProperty(vars[i],String(v).trim()) }
@@ -1593,6 +1609,15 @@ function tickCompact(t){
     var te=el.querySelector(".ctime");
     if(te && te.textContent!==txt) te.textContent=txt;
   }
+  // Обновляем правую часть футера компакта
+  var cR = pipDoc.getElementById("cstatR");
+  if (cR) {
+    var gCol = cfg.cgreen || "#22c55e";
+    var rCol = cfg.cred || "#ef4444";
+    var html = '<span style="display:inline-flex;align-items:center;gap:2px;vertical-align:middle"><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:'+gCol+'"></span>'+statGreen+'</span> · '
+             + '<span style="display:inline-flex;align-items:center;gap:2px;vertical-align:middle"><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:'+rCol+'"></span>'+statRed+'</span>';
+    if (cR.innerHTML !== html) cR.innerHTML = html;
+  }
 }
 function pipInit(win,isPip){
   try{
@@ -1606,6 +1631,7 @@ function pipInit(win,isPip){
       wrap=doc.createElement("div"); wrap.id="cwrap";
       var list=doc.createElement("div"); list.id="clist";
       var stat=doc.createElement("div"); stat.id="cstat";
+      stat.innerHTML = '<span id="cstatL"></span><span id="cstatR"></span>';
       wrap.appendChild(list); wrap.appendChild(stat);
       (doc.body||doc.documentElement).appendChild(wrap);
     }else{
