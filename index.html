@@ -123,7 +123,10 @@ input.dup{border-color:#ef4444;box-shadow:0 0 0 2px rgba(239,68,68,.25);animatio
   <div class="grp-h" style="justify-content:flex-end"><button id="reset">Сбросить цвета</button></div>
 </div>
 <div id="list"></div>
-<footer><span id="st" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0"><span id="stTxt">…</span> <span id="stats"></span></span></footer><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<footer>
+  <span id="st" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0"><span id="stTxt">…</span></span>
+  <span id="stats" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>
+</footer><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>
 (function(){
 "use strict";
@@ -898,7 +901,7 @@ function updateStats(){
   var mins=Math.floor(ms/60000);
   var gCol=cfg.cgreen||"#22c55e";
   var rCol=cfg.cred||"#ef4444";
-  el.innerHTML='('+mins+' мин) · '
+  el.innerHTML='Время сессии: '+mins+' мин · '
     +'<span style="display:inline-flex;align-items:center;gap:3px;vertical-align:middle"><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:'+gCol+'"></span>'+statGreen+'</span> · '
     +'<span style="display:inline-flex;align-items:center;gap:3px;vertical-align:middle"><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:'+rCol+'"></span>'+statRed+'</span>';
 }
