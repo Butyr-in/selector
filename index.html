@@ -28,6 +28,9 @@ button:hover{background:#232b35}
 #panel{display:none;gap:8px;flex-wrap:wrap;align-items:center;background:#151a20;border:1px solid #222932;border-radius:10px;padding:10px;margin-bottom:10px;font-size:13px}
 #panel.on{display:flex}
 #panel label{display:flex;gap:6px;align-items:center;color:#9aa4b2}
+.grp-h{flex:1 1 100%;display:flex;align-items:center;gap:10px;color:#6b7683;font-size:11px;letter-spacing:1px;text-transform:uppercase;margin:12px 0 2px;white-space:nowrap}
+.grp-h::after{content:"";flex:1;height:1px;background:#262d36}
+.grp-h:first-child{margin-top:0}
 #panel input{width:74px;padding:6px 8px;border-radius:8px}
 #panel input.wide{width:100%;flex:1 1 220px}
 #panel input[type=color]{width:38px;height:28px;padding:2px;border-radius:8px;cursor:pointer}
@@ -78,32 +81,49 @@ input.dup{border-color:#ef4444;box-shadow:0 0 0 2px rgba(239,68,68,.25);animatio
   <button id="cfgBtn" title="настройки">⚙</button>
 </header>
 <div id="panel">
+  <div class="grp-h">Цвета и таймеры</div>
   <label>Зелёный, мин <input id="gm" type="number" min="1" step="1"></label>
   <label>Красный, мин <input id="rm" type="number" min="1" step="1"></label>
   <label>Жёлтый, мин <input id="ym" type="number" min="1" step="1"></label>
   <label>Цвет ЛКМ <input id="cgreen" type="color"></label>
   <label>Цвет ПКМ <input id="cred" type="color"></label>
   <label>Цвет колеса <input id="cyellow" type="color"></label>
+
+  <div class="grp-h">Внешний вид</div>
   <label><input id="digits" type="checkbox" style="width:auto"> Показывать цифры</label>
   <label><input id="grp" type="checkbox" style="width:auto"> Линия между буквами</label>
-  <label>Порядок <select id="sortMode"><option value="name">А–Я</option><option value="name_desc">Я–А</option><option value="recent">свежие сверху</option></select></label>
   <label>Ширина, px <input id="w" type="number" min="360" max="2400" step="20"></label>
   <label>Высота строки <input id="rh" type="number" min="0" max="96" step="2" title="0 — авто"></label>
-  <label>Компакт ширина <input id="cw" type="number" min="200" max="700" step="10"></label>
-  <label>Компакт высота <input id="ch" type="number" min="200" max="1000" step="10"></label>
   <label>Шрифт, px <input id="nfs" type="number" min="10" max="32" step="1"></label>
   <label>Цвет названия <input id="ncol" type="color"></label>
   <label>Жирность <select id="nfw"><option value="300">тонкий</option><option value="400">обычный</option><option value="500">средний</option><option value="600">плотный</option><option value="700">жирный</option><option value="800">очень жирный</option></select></label>
+
+  <div class="grp-h">Компактное окно</div>
+  <label>Ширина <input id="cw" type="number" min="200" max="700" step="10"></label>
+  <label>Высота <input id="ch" type="number" min="200" max="1000" step="10"></label>
+
+  <div class="grp-h">Поведение и фильтры</div>
+  <label>Порядок <select id="sortMode"><option value="name">А–Я</option><option value="name_desc">Я–А</option><option value="recent">свежие сверху</option></select></label>
   <label>Скрывать неактивные, мин <input id="staleMin" type="number" min="5" max="1440" step="5"></label>
   <label>Раскладка поиска <select id="layout"><option value="any">любая</option><option value="en">только английская</option><option value="ru">только русская</option></select></label>
   <label><input id="cap" type="checkbox" style="width:auto"> Названия с заглавной буквы</label>
-  <label><input id="snd" type="checkbox" style="width:auto"> Звук — только когда покрасил в зеленый другой пользователь</label>
-  <label><input id="sndY" type="checkbox" style="width:auto"> Звук — только когда другой пользователь покрасил в жёлтый</label>
-  <label><input id="blink" type="checkbox" style="width:auto"> Мигание зелёных — только когда покрасил другой пользователь</label>
+
+  <div class="grp-h">Сброс при потере фокуса</div>
+  <label><input id="resetBlur" type="checkbox" style="width:auto"> при потере фокуса</label>
+  <label><input id="resetHide" type="checkbox" style="width:auto"> при скрытии окна</label>
+  <label><input id="resetClick" type="checkbox" style="width:auto"> при клике по пустому месту</label>
+
+  <div class="grp-h">Звук и мигание</div>
+  <label><input id="snd" type="checkbox" style="width:auto"> Звук — зелёный (другой пользователь)</label>
+  <label><input id="sndY" type="checkbox" style="width:auto"> Звук — жёлтый (другой пользователь)</label>
+  <label><input id="blink" type="checkbox" style="width:auto"> Мигание зелёных (другой пользователь)</label>
   <label>Частота мигания, Гц <input id="bhz" type="number" min="0.2" max="5" step="0.1"></label>
+
+  <div class="grp-h">Синхронизация</div>
   <input id="sbUrl" class="wide" placeholder="Supabase URL: https://xxxx.supabase.co" autocomplete="off">
   <input id="sbKey" class="wide" placeholder="Supabase anon key" autocomplete="off">
-  <button id="reset">Сбросить цвета</button>
+
+  <div class="grp-h" style="justify-content:flex-end"><button id="reset">Сбросить цвета</button></div>
 </div>
 <div id="list"></div>
 <footer><span id="st">…</span><span id="hint">клик — зелёный; ПКМ — красный / снять; буквы — поиск по началу, Backspace — убрать букву; Esc — сброс; удержание — название</span></footer>
@@ -112,7 +132,7 @@ input.dup{border-color:#ef4444;box-shadow:0 0 0 2px rgba(239,68,68,.25);animatio
 (function(){
 "use strict";
 var K_ROWS="rst.rows.v1", K_CFG="rst.cfg.v1", K_TOUCH="rst.touch.v1";
-var cfg=Object.assign({gm:30,rm:30,ym:5,cgreen:"#22c55e",cred:"#ef4444",cyellow:"#eab308",digits:false,w:760,rh:0,cw:260,ch:560,nfs:15,ncol:"#e6e8eb",nfw:400,sort:"name",staleMin:60,hideStale:false,onlyColored:false,grp:true,sound:false,blink:true,bhz:1.5,cap:false,sbUrl:"",sbKey:""},read(K_CFG));var rows=read(K_ROWS)||{};
+var cfg=Object.assign({gm:30,rm:30,ym:5,cgreen:"#22c55e",cred:"#ef4444",cyellow:"#eab308",digits:false,w:760,rh:0,cw:260,ch:560,nfs:15,ncol:"#e6e8eb",nfw:400,sort:"name",staleMin:60,hideStale:false,onlyColored:false,grp:true,sound:false,blink:true,bhz:1.5,cap:false,sbUrl:"",sbKey:"",resetBlur:true,resetHide:true,resetClick:true},read(K_CFG));var rows=read(K_ROWS)||{};
 var touchAt=read(K_TOUCH)||{};
 var pendAt={}, letters=[], lCons=0, keepVis={}, cq=null, sayT=null;
 var frozenOrder=null, orderDirty=true;
@@ -360,10 +380,46 @@ function clearLetters(){
   syncFilterUI(); render(); renderCompact();
 }
 function resetSearch(){ if(letters.length&&!lCons) lCons=1 }
+var undoStack=[];
+function pushUndo(id){
+  var r=rows[id];
+  if(!r) return;
+  undoStack.push({id:id,state:r.state||null,expiresAt:r.expiresAt||null});
+  if(undoStack.length>50) undoStack.shift();
+}
+function doUndo(){
+  var e=undoStack.pop();
+  if(!e) return;
+  var r=rows[e.id];
+  if(!r) return;
+  r.state=e.state;
+  r.expiresAt=e.expiresAt;
+  r.updatedAt=now();
+  dirty[e.id]=1;
+  saveRows();
+  if(e.state==="green"){ unmarkMyGreen(e.id); noteOwn(e.id,"green"); }
+  else if(e.state==="yellow"){ unmarkMyGreen(e.id); noteOwn(e.id,"yellow"); }
+  else if(e.state==="red"){ unmarkMyGreen(e.id); noteOwn(e.id,"red"); }
+  else { unmarkMyGreen(e.id); noteOwn(e.id,null); }
+  keepVis[e.id]=1;
+  render();
+  scheduleSync();
+}
 function clearKeep(){
   var any=false;
   for(var k in keepVis){ delete keepVis[k]; any=true }
   if(any){ render(); renderCompact() }
+}
+function doReset(reason){
+  if(reason==="blur"&&!cfg.resetBlur) return;
+  if(reason==="hide"&&!cfg.resetHide) return;
+  if(reason==="click"&&!cfg.resetClick) return;
+  undoStack.length=0;
+  orderDirty=true;
+  clearLetters();
+  if(cq) setCq(null);
+  clearKeep();
+  render();
 }
 function lettersToString() {
   return letters.map(function(L) { return String(L.k); }).join("");
@@ -626,6 +682,7 @@ function dur(st){
 function touch(r){r.updatedAt=now();dirty[r.id]=1;saveRows();scheduleSync()}
 function paintGreen(id){
   var r=rows[id]; if(!r) return;
+  pushUndo(id);
   
   // Если стол уже зелёный — снимаем цвет при повторном клике
   if (r.state === "green") {
@@ -653,6 +710,7 @@ function paintGreen(id){
 }
 function paintYellowToggle(id){
   var r=rows[id]; if(!r) return;
+  pushUndo(id);
   if(r.state==="yellow"){ removeColor(id); return }
   r.state="yellow";
   r.expiresAt=now()+dur("yellow");
@@ -663,6 +721,7 @@ function paintYellowToggle(id){
 }
 function paintRedToggle(id){
   var r=rows[id]; if(!r) return;
+  pushUndo(id);
   if(r.state==="red"){ removeColor(id); return }
   r.state="red";
   r.expiresAt=now()+dur("red");
@@ -673,6 +732,7 @@ function paintRedToggle(id){
 }
 function removeColor(id){
   var r=rows[id]; if(!r) return;
+  pushUndo(id);
   r.state=null; r.expiresAt=null;
   keepVis[id]=1;
   sndStop(id); unmarkMyGreen(id); noteOwn(id,null);
@@ -1189,6 +1249,12 @@ var grpEl=document.getElementById("grp");
 if(grpEl){ grpEl.checked=!!cfg.grp; grpEl.addEventListener("change",function(){cfg.grp=grpEl.checked;saveCfg();render()}) }
 var capEl=document.getElementById("cap");
 if(capEl){ capEl.checked=!!cfg.cap; capEl.addEventListener("change",function(){ cfg.cap=capEl.checked; saveCfg() }) }
+var rbEl=document.getElementById("resetBlur");
+if(rbEl){ rbEl.checked=!!cfg.resetBlur; rbEl.addEventListener("change",function(){ cfg.resetBlur=rbEl.checked; saveCfg() }) }
+var rhEl=document.getElementById("resetHide");
+if(rhEl){ rhEl.checked=!!cfg.resetHide; rhEl.addEventListener("change",function(){ cfg.resetHide=rhEl.checked; saveCfg() }) }
+var rcEl=document.getElementById("resetClick");
+if(rcEl){ rcEl.checked=!!cfg.resetClick; rcEl.addEventListener("change",function(){ cfg.resetClick=rcEl.checked; saveCfg() }) }
 document.getElementById("reset").addEventListener("click",function(){
   if(!confirm("Сбросить все цвета и таймеры?"))return;
   sndStopAll(); clearMyGreen();
@@ -1382,7 +1448,14 @@ function pipBind(){
   });
   pipDoc.addEventListener("contextmenu",function(e){ e.preventDefault(); e.stopPropagation(); return false });
   pipDoc.addEventListener("keydown",function(e){
-    onLetterKey(e); // оставляем старую логику для букв
+    if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&(e.code==="KeyZ"||String(e.key).toLowerCase()==="z")){
+      var t=e.target;
+      if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.isContentEditable)) return;
+      e.preventDefault();
+      doUndo();
+      return;
+    }
+    onLetterKey(e);
     if(e.key === "Enter"){
       var active = pipDoc.activeElement;
       if(!active || (active.tagName !== "INPUT" && active.tagName !== "BUTTON")){
@@ -1392,24 +1465,15 @@ function pipBind(){
       }
     }
   });
-  pipWin.addEventListener("blur",function(){ orderDirty=true; flushPending(); clearLetters(); if(cq) setCq(null); clearKeep(); render(); });
+  pipWin.addEventListener("blur",function(){ flushPending(); doReset("blur"); });
   pipDoc.addEventListener("visibilitychange",function(){
-    if(pipDoc.visibilityState==="hidden"){ orderDirty=true; flushPending(); clearLetters(); if(cq) setCq(null); clearKeep(); render(); }
+    if(pipDoc.visibilityState==="hidden"){ flushPending(); doReset("hide"); }
   });
   // Клик по пустому месту в компактном окне
   pipDoc.addEventListener("click",function(e){
     var isRow = (e.target && e.target.nodeType === 1) ? !!e.target.closest(".crow") : false;
-    
-    // Если кликнули по столу — ничего не сбрасываем, выходим
     if(isRow) return;
-
-    // Если кликнули мимо стола — сбрасываем поиск
-    orderDirty = true;
-    render(); 
-    if(letters.length || cq){ setCq(null); clearLetters(); }
-    
-    clearKeep();
-    renderCompact();
+    doReset("click");
   }, true);
 }
 function renderCompact(){
@@ -1531,7 +1595,16 @@ if(pipBtnEl){
 }
 
 /* ---------- горячие клавиши, фокус ---------- */
-document.addEventListener("keydown",onLetterKey);
+document.addEventListener("keydown",function(e){
+  if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&(e.code==="KeyZ"||String(e.key).toLowerCase()==="z")){
+    var t=e.target;
+    if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.isContentEditable)) return;
+    e.preventDefault();
+    doUndo();
+    return;
+  }
+  onLetterKey(e);
+});
 document.addEventListener("click",function(e){
   var isRow = false;
   var el = e.target;
@@ -1542,17 +1615,14 @@ document.addEventListener("click",function(e){
   var isSearch = (el === searchEl);
 
   if(!isRow && !isSearch){
-    orderDirty = true; 
-    render(); 
-    if(searchEl.value){ searchEl.value=""; setCq(null); render(); }
-    if(letters.length||cq){ setCq(null); clearLetters(); }
-    clearKeep(); 
+    if(searchEl.value){ searchEl.value=""; }
+    doReset("click");
   }
 }, true);
 
-window.addEventListener("blur",function(){ orderDirty=true; flushPending(); clearLetters(); clearKeep(); render(); });
+window.addEventListener("blur",function(){ flushPending(); doReset("blur"); });
 document.addEventListener("visibilitychange",function(){
-  if(document.visibilityState==="hidden"){ orderDirty=true; flushPending(); clearLetters(); clearKeep(); render(); }
+  if(document.visibilityState==="hidden"){ flushPending(); doReset("hide"); }
 });
 window.addEventListener("pagehide",flushPending);
 
