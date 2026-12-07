@@ -35,8 +35,8 @@ button:hover{background:#232b35}
 #panel input.wide{width:100%;flex:1 1 220px}
 #panel input[type=color]{width:38px;height:28px;padding:2px;border-radius:8px;cursor:pointer}
 #list{display:flex;flex-direction:column;gap:0;margin:0 -12px}
-.row{position:relative;display:flex;align-items:center;gap:8px;padding:4px 12px;min-height:var(--rh,0);background:#151a20;border:0;border-bottom:1px solid #222932;border-radius:0;--a:0;--tint:transparent;cursor:pointer;user-select:none;--t:opacity 1s linear}
-.row::before{content:"";position:absolute;inset:0;border-radius:0;pointer-events:none;background:var(--tint);opacity:var(--a,0);transition:var(--t,opacity 1s linear)}
+.row{position:relative;display:flex;align-items:center;gap:8px;padding:4px 12px;min-height:var(--rh,0);background:#151a20;border:0;border-bottom:1px solid #222932;border-radius:0;--a:0;--tint:transparent;cursor:pointer;user-select:none}
+.row::before{content:"";position:absolute;inset:0;border-radius:0;pointer-events:none;background:var(--tint);opacity:var(--a,0)}
 .row.green{--tint:var(--c-green,#22c55e);border-color:var(--c-green-border,rgba(34,197,94,.45))}
 .row.red{--tint:var(--c-red,#ef4444);border-color:var(--c-red-border,rgba(239,68,68,.45))}
 .row.yellow{--tint:var(--c-yellow,#eab308);border-color:var(--c-yellow-border,rgba(234,179,8,.45))}
@@ -55,8 +55,10 @@ button:hover{background:#232b35}
 .name.editing{pointer-events:auto;background:#0b0e12;padding-left:8px;user-select:text}
 .timer{font-variant-numeric:tabular-nums;font-size:13px;color:var(--ncol,#e6e8eb);min-width:50px;text-align:right;opacity:.8}
 .timer:empty{display:none}
-.del{background:transparent;border:0;color:#6b7683;padding:6px 8px;font-size:16px;line-height:1;border-radius:8px}
+.del, .edit{background:transparent;border:0;color:#6b7683;padding:6px 8px;font-size:16px;line-height:1;border-radius:8px;display:inline-flex;align-items:center;justify-content:center}
 .del:hover{color:#ef4444;background:transparent}
+.edit:hover{color:#9fd8a4;background:transparent}
+.edit{transform:scaleX(-1)}
 .empty{color:#5b6673;font-size:var(--nfs,15px);font-weight:var(--nfw,400);padding:14px 4px}
 .empty-name{color:var(--ncol,#e6e8eb)}
 footer{position:fixed;bottom:0;left:0;right:0;padding:7px 14px;font-size:12px;color:#6b7683;background:#0f1216;border-top:1px solid #1c222a;display:flex;justify-content:space-between;gap:12px}
@@ -223,24 +225,25 @@ function makeRow(id){
   nwrap.appendChild(inp);
   var t=document.createElement("span");
   t.className="timer";
+  var editBtn=document.createElement("button");
+  editBtn.className="edit"; editBtn.textContent="✎"; editBtn.title="переименовать";
+  editBtn.addEventListener("click",function(e){e.stopPropagation();startEdit(id)});
   var d=document.createElement("button");
-  d.className="del"; d.textContent="×"; d.title="удалить";
+  d.className="del"; d.textContent="✖"; d.title="удалить";
   d.addEventListener("click",function(e){e.stopPropagation();removeRow(id)});
-  el.appendChild(nwrap); el.appendChild(t); el.appendChild(d);
+  el.appendChild(nwrap); el.appendChild(t); el.appendChild(editBtn); el.appendChild(d);
 
   el.addEventListener("click",function(e){
     if(e.target===d)return;
-    if(el.dataset.hold==="1"){el.dataset.hold="";return}
+    if(e.target===editBtn)return;
     if(e.target===inp&&inp.classList.contains("editing"))return;
     paintGreen(id);
   });
 
-  var hold=null, touchLast=false;
-  function stopHold(){if(hold){clearTimeout(hold);hold=null}}
   el.addEventListener("contextmenu",function(e){
     e.preventDefault();
-    if(touchLast){ if(!inp.classList.contains("editing")) startEdit(id); return; } /* тач: долгое нажатие = правка */
     if(e.target===inp&&inp.classList.contains("editing")) return;
+    if(e.target===editBtn) return;
     paintRedToggle(id);
   });
 
@@ -248,20 +251,10 @@ function makeRow(id){
     if(e.button === 1){ // Средняя кнопка
       e.preventDefault();
       if(e.target===inp&&inp.classList.contains("editing")) return;
+      if(e.target===editBtn) return;
       paintYellowToggle(id);
     }
   });
-
-  el.addEventListener("pointerdown",function(e){
-    touchLast=(e.pointerType==="touch");
-    if(e.target===d)return;
-    if(e.target===inp&&inp.classList.contains("editing"))return;
-    stopHold();
-    hold=setTimeout(function(){hold=null;el.dataset.hold="1";startEdit(id)},450);
-  });
-  el.addEventListener("pointerup",stopHold);
-  el.addEventListener("pointerleave",stopHold);
-  el.addEventListener("pointercancel",stopHold);
 
   return el;
 }
@@ -718,8 +711,6 @@ function paintGreen(id){
     unmarkMyGreen(id);
     noteOwn(id, null);
     markActive(id); touch(r);
-    setInstant(els[id]);
-    if(pipRows[id]) setInstant(pipRows[id]);
     resetSearch(); render();
     return;
   }
@@ -732,8 +723,6 @@ function paintGreen(id){
   markMyGreen(id,r.expiresAt);
   noteOwn(id,"green");
   markActive(id); touch(r);
-  setInstant(els[id]);
-  if(pipRows[id]) setInstant(pipRows[id]);
   resetSearch(); render();
   if(typeof updateStats==="function") updateStats();
   /* свой клик не озвучиваем — звук только на чужие изменения */
@@ -747,8 +736,6 @@ function paintYellowToggle(id){
   delete keepVis[id];
   sndStop(id); unmarkMyGreen(id); noteOwn(id,"yellow");
   markActive(id); touch(r);
-  setInstant(els[id]);
-  if(pipRows[id]) setInstant(pipRows[id]);
   resetSearch(); render();
 }
 function paintRedToggle(id){
@@ -761,8 +748,6 @@ function paintRedToggle(id){
   delete keepVis[id];
   sndStop(id); unmarkMyGreen(id); noteOwn(id,"red");
   markActive(id); touch(r);
-  setInstant(els[id]);
-  if(pipRows[id]) setInstant(pipRows[id]);
   resetSearch(); render();
   if(typeof updateStats==="function") updateStats();
 }
@@ -775,8 +760,6 @@ function removeColor(id){
   if(prevState) keptColor[id] = prevState;
   sndStop(id); unmarkMyGreen(id); noteOwn(id,null);
   markActive(id); touch(r);
-  setInstant(els[id]);
-  if(pipRows[id]) setInstant(pipRows[id]);
   resetSearch(); render();
 }
 function resetTimer(id){
@@ -833,12 +816,6 @@ function addRow(name,srcEl){
 }
 
 /* ---------- тик ---------- */
-function setInstant(el){
-  if(!el) return;
-  el.style.setProperty("--t", "none");
-  void el.offsetWidth;
-  setTimeout(function(){ if(el) el.style.removeProperty("--t"); }, 20);
-}
 
 function paintRow(el,state,a){
   var g=el.classList.contains("grp")?1:0;
@@ -1356,9 +1333,9 @@ function pipCss(){
     "html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#0f1216;color:#e6e8eb;font:14px/1.3 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}",
     "#cwrap{padding:0;height:100vh;display:flex;flex-direction:column;min-height:0}",
     "#clist{display:flex;flex-direction:column;gap:0;flex:1 1 auto;min-height:0;overflow:hidden;border-top:1px solid #222932}",
-    ".crow{position:relative;display:flex;align-items:center;gap:6px;padding:2px 8px;min-height:var(--crh,28px);background:#151a20;border:0;border-bottom:1px solid #222932;border-radius:0;--a:0;--tint:transparent;cursor:pointer;overflow:hidden;--t:opacity 1s linear}",
+    ".crow{position:relative;display:flex;align-items:center;gap:6px;padding:2px 8px;min-height:var(--crh,28px);background:#151a20;border:0;border-bottom:1px solid #222932;border-radius:0;--a:0;--tint:transparent;cursor:pointer;overflow:hidden}",
     ".crow:hover::after{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:#fff;z-index:2;pointer-events:none}",
-    ".crow::before{content:'';position:absolute;inset:0;border-radius:0;pointer-events:none;background:var(--tint);opacity:var(--a,0);transition:var(--t)}",
+    ".crow::before{content:'';position:absolute;inset:0;border-radius:0;pointer-events:none;background:var(--tint);opacity:var(--a,0)}",
     ".crow.green{--tint:var(--c-green,#22c55e);border-color:var(--c-green-border,rgba(34,197,94,.45))}",
     ".crow.red{--tint:var(--c-red,#ef4444);border-color:var(--c-red-border,rgba(239,68,68,.45))}",
     ".crow.yellow{--tint:var(--c-yellow,#eab308);border-color:var(--c-yellow-border,rgba(234,179,8,.45))}",
