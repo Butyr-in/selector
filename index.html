@@ -259,6 +259,9 @@ function makeRow(id){
 
 function updateRow(el,r){
   var inp=el.querySelector(".name");
+  if(!inp) return;
+  // Если поле в режиме редактирования — не трогаем его
+  if(inp.classList.contains("editing")) return;
   if(document.activeElement!==inp && inp.value!==r.name) inp.value=r.name;
 }
 
