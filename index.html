@@ -35,8 +35,8 @@ button:hover{background:#232b35}
 #panel input.wide{width:100%;flex:1 1 220px}
 #panel input[type=color]{width:38px;height:28px;padding:2px;border-radius:8px;cursor:pointer}
 #list{display:flex;flex-direction:column;gap:0;margin:0 -12px}
-.row{position:relative;display:flex;align-items:center;gap:8px;padding:4px 12px;min-height:var(--rh,0);background:#151a20;border:0;border-bottom:1px solid #222932;border-radius:0;--a:0;--tint:transparent;cursor:pointer;user-select:none}
-.row::before{content:"";position:absolute;inset:0;border-radius:0;pointer-events:none;background:var(--tint);opacity:var(--a,0);transition:opacity .3s linear}
+.row{position:relative;display:flex;align-items:center;gap:8px;padding:4px 12px;min-height:var(--rh,0);background:#151a20;border:0;border-bottom:1px solid #222932;border-radius:0;--a:0;--tint:transparent;cursor:pointer;user-select:none;--t:opacity 1s linear}
+.row::before{content:"";position:absolute;inset:0;border-radius:0;pointer-events:none;background:var(--tint);opacity:var(--a,0);transition:var(--t,opacity 1s linear)}
 .row.green{--tint:var(--c-green,#22c55e);border-color:var(--c-green-border,rgba(34,197,94,.45))}
 .row.red{--tint:var(--c-red,#ef4444);border-color:var(--c-red-border,rgba(239,68,68,.45))}
 .row.yellow{--tint:var(--c-yellow,#eab308);border-color:var(--c-yellow-border,rgba(234,179,8,.45))}
@@ -44,16 +44,16 @@ button:hover{background:#232b35}
 .row{touch-action:manipulation}
 @keyframes rblink{0%,49.99%{opacity:var(--a,0)}50%,100%{opacity:calc(var(--a,0)*.1)}}
 .row.blink::before{animation:rblink var(--bdur,700ms) linear infinite}
-.row.kept{box-shadow:inset 3px 0 0 #7a6a3a}
+.row.kept{box-shadow:inset 3px 0 0 var(--kept-color, #7a6a3a)}
 .row.kept .name{opacity:.85}
 #panel select{background:#171b21;border:1px solid #262d36;border-radius:8px;padding:6px 8px;color:inherit;font:inherit}
 .nwrap{flex:1;min-width:0;display:flex;border-radius:7px}
 .name{flex:1;min-width:0;background:transparent;border:0;padding:9px 2px;outline:none;border-radius:7px;pointer-events:none;text-overflow:ellipsis;font-size:var(--nfs,15px);color:var(--ncol,#e6e8eb);font-weight:var(--nfw,400)}
 @media (hover:hover){
-  .row:hover::after{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:rgba(255,255,255,.4);z-index:2;pointer-events:none}
+  .row:hover::after{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:#fff;z-index:2;pointer-events:none}
 }
 .name.editing{pointer-events:auto;background:#0b0e12;padding-left:8px;user-select:text}
-.timer{font-variant-numeric:tabular-nums;font-size:13px;color:#9aa4b2;min-width:50px;text-align:right}
+.timer{font-variant-numeric:tabular-nums;font-size:13px;color:var(--ncol,#e6e8eb);min-width:50px;text-align:right;opacity:.8}
 .timer:empty{display:none}
 .del{background:transparent;border:0;color:#6b7683;padding:6px 8px;font-size:16px;line-height:1;border-radius:8px}
 .del:hover{color:#ef4444;background:transparent}
@@ -124,7 +124,7 @@ input.dup{border-color:#ef4444;box-shadow:0 0 0 2px rgba(239,68,68,.25);animatio
   <div class="grp-h" style="justify-content:flex-end"><button id="reset">Сбросить цвета</button></div>
 </div>
 <div id="list"></div>
-<footer><span id="st" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0"><span id="stTxt">…</span> <span id="stats"></span></span><span id="hint">ЛКМ — зелёный; ПКМ — красный / снять; буквы — поиск по началу, Backspace — убрать букву; Esc — сброс; удержание — название</span></footer>
+<footer><span id="st" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0"><span id="stTxt">…</span><span style="color:#5b6673;margin:0 4px">·</span><span id="stats"></span></span><span id="hint">ЛКМ — зелёный; ПКМ — красный / снять; буквы — поиск по началу, Backspace — убрать букву; Esc — сброс; удержание — название</span></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>
 (function(){
@@ -132,7 +132,7 @@ input.dup{border-color:#ef4444;box-shadow:0 0 0 2px rgba(239,68,68,.25);animatio
 var K_ROWS="rst.rows.v1", K_CFG="rst.cfg.v1", K_TOUCH="rst.touch.v1";
 var cfg=Object.assign({gm:30,rm:30,ym:5,cgreen:"#22c55e",cred:"#ef4444",cyellow:"#eab308",digits:false,w:760,rh:0,cw:260,ch:560,nfs:15,ncol:"#e6e8eb",nfw:400,sort:"name",staleMin:60,hideStale:false,onlyColored:false,sound:false,blink:true,bhz:1.5,cap:false,sbUrl:"",sbKey:"",resetBlur:true,resetHide:true,resetClick:true},read(K_CFG));var rows=read(K_ROWS)||{};
 var touchAt=read(K_TOUCH)||{};
-var pendAt={}, letters=[], lCons=0, keepVis={}, cq=null, sayT=null;
+var pendAt={}, letters=[], lCons=0, keepVis={}, keptColor={}, cq=null, sayT=null;
 var frozenOrder=null, orderDirty=true;
 var els={}, offset=0, sse=null, errs=0, dirty={}, gone={}, pushing=false, again=false, lastSync=0, pullTimer=null;
 var sessionStart=Date.now(), statGreen=0, statRed=0;
@@ -166,7 +166,7 @@ function grpKey(name){
   for(var i=0;i<s.length;i++){ var ch=s.charAt(i); if(/[0-9a-zа-яё]/i.test(ch)) return ch.toUpperCase() }
   return "#";
 }
-function fmt(ms){var s=Math.max(0,Math.round(ms/1000)),m=Math.floor(s/60);s%=60;return m+":"+(s<10?"0":"")+s}
+function fmt(ms){var s=Math.max(0,Math.round(ms/1000)),m=Math.floor(s/60);return m+" мин"}
 function norm(r){
   return {id:String(r.id),name:String(r.name==null?"":r.name).slice(0,80),
     state:(r.state==="green"||r.state==="red"||r.state==="yellow")?r.state:null,
@@ -429,6 +429,7 @@ function doRedo(){
 function clearKeep(){
   var any=false;
   for(var k in keepVis){ delete keepVis[k]; any=true }
+  for(var k in keptColor){ delete keptColor[k]; any=true }
   if(any){ render(); renderCompact() }
 }
 function doReset(reason){
@@ -711,10 +712,13 @@ function paintGreen(id){
     r.state = null;
     r.expiresAt = null;
     keepVis[id] = 1;
+    keptColor[id] = "green";
     sndStop(id);
     unmarkMyGreen(id);
     noteOwn(id, null);
     markActive(id); touch(r);
+    setInstant(els[id]);
+    if(pipRows[id]) setInstant(pipRows[id]);
     resetSearch(); render();
     return;
   }
@@ -727,6 +731,8 @@ function paintGreen(id){
   markMyGreen(id,r.expiresAt);
   noteOwn(id,"green");
   markActive(id); touch(r);
+  setInstant(els[id]);
+  if(pipRows[id]) setInstant(pipRows[id]);
   resetSearch(); render();
   if(typeof updateStats==="function") updateStats();
   /* свой клик не озвучиваем — звук только на чужие изменения */
@@ -740,6 +746,8 @@ function paintYellowToggle(id){
   delete keepVis[id];
   sndStop(id); unmarkMyGreen(id); noteOwn(id,"yellow");
   markActive(id); touch(r);
+  setInstant(els[id]);
+  if(pipRows[id]) setInstant(pipRows[id]);
   resetSearch(); render();
 }
 function paintRedToggle(id){
@@ -752,16 +760,22 @@ function paintRedToggle(id){
   delete keepVis[id];
   sndStop(id); unmarkMyGreen(id); noteOwn(id,"red");
   markActive(id); touch(r);
+  setInstant(els[id]);
+  if(pipRows[id]) setInstant(pipRows[id]);
   resetSearch(); render();
   if(typeof updateStats==="function") updateStats();
 }
 function removeColor(id){
   var r=rows[id]; if(!r) return;
+  var prevState = r.state;
   pushUndo(id);
   r.state=null; r.expiresAt=null;
-  keepVis[id]=1;
+  keepVis[id] = 1;
+  if(prevState) keptColor[id] = prevState;
   sndStop(id); unmarkMyGreen(id); noteOwn(id,null);
   markActive(id); touch(r);
+  setInstant(els[id]);
+  if(pipRows[id]) setInstant(pipRows[id]);
   resetSearch(); render();
 }
 function resetTimer(id){
@@ -773,6 +787,7 @@ function removeRow(id){
   unmarkMyGreen(id);
   delete AU[id];
   delete keepVis[id];
+  delete keptColor[id];
   delete own[id];
   
   // Вызываем готовую функцию dropRow, которая ставит защиту от воскрешения
@@ -817,6 +832,13 @@ function addRow(name,srcEl){
 }
 
 /* ---------- тик ---------- */
+function setInstant(el){
+  if(!el) return;
+  el.style.setProperty("--t", "none");
+  void el.offsetWidth;
+  setTimeout(function(){ if(el) el.style.removeProperty("--t"); }, 20);
+}
+
 function paintRow(el,state,a){
   var g=el.classList.contains("grp")?1:0;
   var id=el.dataset.id;
@@ -826,6 +848,14 @@ function paintRow(el,state,a){
   if(el._pk===k) return;
   el._pk=k;
   var base="row"+(g?" grp":"")+(bl?" blink":"")+(kp?" kept":"");
+  
+  if(kp && keptColor[id]) {
+    var cHex = keptColor[id] === "green" ? cfg.cgreen : (keptColor[id] === "red" ? cfg.cred : cfg.cyellow);
+    el.style.setProperty("--kept-color", cHex);
+  } else {
+    el.style.removeProperty("--kept-color");
+  }
+
   if(state&&a>0){
     el.className=base+" "+state;
     el.style.setProperty("--a",a.toFixed(3));
@@ -853,6 +883,7 @@ function startEdit(id){
 
 function tick(){
   var t=now();
+  var needRender=false;
   for(var id in rows){
     var r=rows[id], el=els[id];
     if(!el) continue;
@@ -865,7 +896,10 @@ function tick(){
         if(cfg.digits) txt=fmt(rem);
       }else{
         r.state=null; r.expiresAt=null; sndStop(r.id||id); unmarkMyGreen(id); touch(r);
+        delete keepVis[id];
+        delete keptColor[id];
         paintRow(el,null,0);
+        needRender=true;
       }
     }else{
       paintRow(el,null,0);
@@ -873,9 +907,11 @@ function tick(){
     var te=el.querySelector(".timer");
     if(te.textContent!==txt) te.textContent=txt;
   }
+  if(needRender) render();
   tickCompact(t);
+  updateStats();
 }
-setInterval(tick,250);
+setInterval(tick,1000);
 function fmtStatTime(ms){
   var s=Math.max(0,Math.floor(ms/1000));
   var h=Math.floor(s/3600); s%=3600;
@@ -886,15 +922,15 @@ function fmtStatTime(ms){
 function updateStats(){
   var el=document.getElementById("stats");
   if(!el) return;
-  var mins=Math.floor((Date.now()-sessionStart)/60000);
+  var ms=Date.now()-sessionStart;
+  var mins=Math.floor(ms/60000);
   var gCol=cfg.cgreen||"#22c55e";
   var rCol=cfg.cred||"#ef4444";
-  el.innerHTML='('+mins+' мин) · '
+  el.innerHTML='Сессия '+fmtStatTime(ms)+' ('+mins+' мин) · '
     +'<span style="display:inline-flex;align-items:center;gap:3px;vertical-align:middle"><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:'+gCol+'"></span>'+statGreen+'</span> · '
     +'<span style="display:inline-flex;align-items:center;gap:3px;vertical-align:middle"><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:'+rCol+'"></span>'+statRed+'</span>';
 }
-setInterval(updateStats,60000);
-updateStats();
+updateStats(); // один раз при загрузке
 
 /* ---------- синхронизация (Supabase REST + realtime) ---------- */
 function status(txt){var line=txt+(/\d{2}:\d{2}:\d{2}$/.test(txt)?"":" · "+new Date().toLocaleTimeString());stEl.textContent=line;if(pipDoc){var cs=pipDoc.getElementById("cstat");if(cs)cs.textContent=line}}
@@ -1302,7 +1338,7 @@ if(rcEl){ rcEl.checked=!!cfg.resetClick; rcEl.addEventListener("change",function
 document.getElementById("reset").addEventListener("click",function(){
   if(!confirm("Сбросить все цвета и таймеры?"))return;
   sndStopAll(); clearMyGreen();
-  for(var id in rows){ if(rows[id].state){rows[id].state=null;rows[id].expiresAt=null;keepVis[id]=1;noteOwn(id,null);touch(rows[id])} }
+  for(var id in rows){ if(rows[id].state){var prevState=rows[id].state;rows[id].state=null;rows[id].expiresAt=null;keepVis[id]=1;if(prevState) keptColor[id]=prevState;noteOwn(id,null);touch(rows[id])} }
   render();
 });
 
@@ -1319,18 +1355,18 @@ function pipCss(){
     "html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#0f1216;color:#e6e8eb;font:14px/1.3 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}",
     "#cwrap{padding:0;height:100vh;display:flex;flex-direction:column;min-height:0}",
     "#clist{display:flex;flex-direction:column;gap:0;flex:1 1 auto;min-height:0;overflow:hidden;border-top:1px solid #222932}",
-    ".crow{position:relative;display:flex;align-items:center;gap:6px;padding:2px 8px;min-height:var(--crh,28px);background:#151a20;border:0;border-bottom:1px solid #222932;border-radius:0;--a:0;--tint:transparent;cursor:pointer;overflow:hidden}",
-    ".crow:hover::after{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:rgba(255,255,255,.35);z-index:2;pointer-events:none}",
-    ".crow::before{content:'';position:absolute;inset:0;border-radius:0;pointer-events:none;background:var(--tint);opacity:var(--a,0)}",
+    ".crow{position:relative;display:flex;align-items:center;gap:6px;padding:2px 8px;min-height:var(--crh,28px);background:#151a20;border:0;border-bottom:1px solid #222932;border-radius:0;--a:0;--tint:transparent;cursor:pointer;overflow:hidden;--t:opacity 1s linear}",
+    ".crow:hover::after{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:#fff;z-index:2;pointer-events:none}",
+    ".crow::before{content:'';position:absolute;inset:0;border-radius:0;pointer-events:none;background:var(--tint);opacity:var(--a,0);transition:var(--t)}",
     ".crow.green{--tint:var(--c-green,#22c55e);border-color:var(--c-green-border,rgba(34,197,94,.45))}",
     ".crow.red{--tint:var(--c-red,#ef4444);border-color:var(--c-red-border,rgba(239,68,68,.45))}",
     ".crow.yellow{--tint:var(--c-yellow,#eab308);border-color:var(--c-yellow-border,rgba(234,179,8,.45))}",
-    ".crow.kept{box-shadow:inset 3px 0 0 #7a6a3a}",
+    ".crow.kept{box-shadow:inset 3px 0 0 var(--kept-color, #7a6a3a)}",
     ".crow>*{position:relative;z-index:1}",
     "@keyframes rblink{0%,49.99%{opacity:var(--a,0)}50%,100%{opacity:calc(var(--a,0)*.1)}}",
     ".crow.blink::before{animation:rblink var(--bdur,700ms) linear infinite}",
     ".cname{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:var(--cnfs,15px);color:var(--ncol,#e6e8eb);font-weight:var(--nfw,400)}",
-    ".ctime{font-variant-numeric:tabular-nums;font-size:11px;color:#9aa4b2;min-width:30px;text-align:right}",
+    ".ctime{font-variant-numeric:tabular-nums;font-size:11px;color:var(--ncol,#e6e8eb);min-width:30px;text-align:right;opacity:.8}",
     ".ctime:empty{display:none}",
     ".cempty{color:#5b6673;font-size:12px;padding:8px 4px}",
     "#cstat{flex:0 0 auto;font-size:11px;color:#5b6673;padding:2px 6px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"
@@ -1573,6 +1609,12 @@ function tickCompact(t){
       el._pk=key;
       el.className="crow"+(gq?" grp":"")+(cbl?" blink":"")+(kp?" kept":"")+(st?" "+st:"");
       el.style.setProperty("--a",a.toFixed(3));
+      if(kp && keptColor[id]) {
+        var cHex = keptColor[id] === "green" ? cfg.cgreen : (keptColor[id] === "red" ? cfg.cred : cfg.cyellow);
+        el.style.setProperty("--kept-color", cHex);
+      } else {
+        el.style.removeProperty("--kept-color");
+      }
     }
     var te=el.querySelector(".ctime");
     if(te && te.textContent!==txt) te.textContent=txt;
