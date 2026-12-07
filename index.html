@@ -57,7 +57,8 @@ button:hover{background:#232b35}
 .timer:empty{display:none}
 .del{background:transparent;border:0;color:#6b7683;padding:6px 8px;font-size:16px;line-height:1;border-radius:8px}
 .del:hover{color:#ef4444;background:transparent}
-.empty{color:#5b6673;font-size:13px;padding:14px 4px}
+.empty{color:#5b6673;font-size:var(--nfs,15px);font-weight:var(--nfw,400);padding:14px 4px}
+.empty-name{color:var(--ncol,#e6e8eb)}
 footer{position:fixed;bottom:0;left:0;right:0;padding:7px 14px;font-size:12px;color:#6b7683;background:#0f1216;border-top:1px solid #1c222a;display:flex;justify-content:space-between;gap:12px}
 #st{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #hint{white-space:nowrap}
@@ -367,8 +368,8 @@ function compactSay(msg){
 }
 function emptyText(){
   if(!Object.keys(rows).length) return "Пусто. Добавьте стол сверху.";
-  if(cq) return "Нет столов «"+cq+"», нажмите Enter, чтобы добавить";
-  if(letters.length) return "Нет столов «"+letterLabel()+"», нажмите Enter, чтобы добавить";
+  if(cq) return 'Нет «<span class="empty-name">'+cq+'</span>», нажмите Enter, чтобы добавить';
+  if(letters.length) return 'Нет «<span class="empty-name">'+letterLabel()+'</span>», нажмите Enter, чтобы добавить';
   if(cfg.onlyColored) return "Нет столов с цветом";
   if(cfg.hideStale) return "Нет активных за "+Math.round(Number(cfg.staleMin)||60)+" мин";
   return "Ничего не найдено";
@@ -551,7 +552,7 @@ function render(){
   for(var k in els) if(!rows[k]){els[k].parentNode&&els[k].parentNode.removeChild(els[k]);delete els[k]}
   var e=document.getElementById("noRows");
   if(!shown){ if(!e){e=document.createElement("div");e.id="noRows";e.className="empty";listEl.appendChild(e)}
-    e.textContent=emptyText();
+    e.innerHTML=emptyText();
   } else if(e){e.parentNode.removeChild(e)}
   tick();
   renderCompact();
@@ -893,7 +894,7 @@ function tick(){
       if(rem>0){
         var total=Math.max(60000,dur(r.state));
         paintRow(el,r.state,Math.max(0,Math.min(1,rem/total)));
-        if(cfg.digits) txt=fmt(rem);
+        if(cfg.digits) txt=fmt(total - rem);
       }else{
         r.state=null; r.expiresAt=null; sndStop(r.id||id); unmarkMyGreen(id); touch(r);
         delete keepVis[id];
@@ -1368,7 +1369,8 @@ function pipCss(){
     ".cname{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:var(--cnfs,15px);color:var(--ncol,#e6e8eb);font-weight:var(--nfw,400)}",
     ".ctime{font-variant-numeric:tabular-nums;font-size:11px;color:var(--ncol,#e6e8eb);min-width:30px;text-align:right;opacity:.8}",
     ".ctime:empty{display:none}",
-    ".cempty{color:#5b6673;font-size:12px;padding:8px 4px}",
+    ".cempty{color:#5b6673;font-size:var(--cnfs,15px);font-weight:var(--nfw,400);padding:8px 4px}",
+".cempty .empty-name{color:var(--ncol,#e6e8eb)}",
     "#cstat{flex:0 0 auto;font-size:11px;color:#5b6673;padding:2px 6px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"
   ].join("\n");
 }
@@ -1581,7 +1583,10 @@ function renderCompact(){
     if(!seen[k]){ var dead=pipRows[k]; if(dead.parentNode) dead.parentNode.removeChild(dead); delete pipRows[k] }
   }
   if(!ids.length){
-    var d=pipDoc.createElement("div"); d.id="cempty"; d.className="cempty"; d.textContent=(letters.length?("Нет «"+letterLabel()+"», Enter — добавить"):(cfg.onlyColored?"Нет столов с цветом":(cfg.hideStale?("Нет активных за "+Math.round(Number(cfg.staleMin)||60)+" мин"):"Пусто")));
+    var d=pipDoc.createElement("div"); d.id="cempty"; d.className="cempty";
+    d.innerHTML = letters.length 
+      ? 'Нет «<span class="empty-name">'+letterLabel()+'</span>», Enter — добавить'
+      : (cfg.onlyColored ? "Нет столов с цветом" : (cfg.hideStale ? "Нет активных за "+Math.round(Number(cfg.staleMin)||60)+" мин" : "Пусто"));
     list.appendChild(d);
   }
   tickCompact(now());
@@ -1597,7 +1602,7 @@ function tickCompact(t){
       var rem=r.expiresAt-t;
       if(rem>0){
         a=Math.max(0,Math.min(1,rem/Math.max(60000,dur(r.state))));
-        if(cfg.digits) txt=fmt(rem);
+        if(cfg.digits) txt=fmt(dur(r.state) - rem);
       }
     }
     var st=(r.state && a>0)?r.state:null;
