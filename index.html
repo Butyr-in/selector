@@ -42,8 +42,6 @@ button:hover{background:#232b35}
 .row.yellow{--tint:var(--c-yellow,#eab308);border-color:var(--c-yellow-border,rgba(234,179,8,.45))}
 .row>*{position:relative;z-index:1}
 .row{touch-action:manipulation}
-@keyframes rblink{0%,49.99%{opacity:var(--a,0)}50%,100%{opacity:calc(var(--a,0)*.1)}}
-.row.blink::before{animation:rblink var(--bdur,700ms) linear infinite}
 .row.kept{box-shadow:inset 3px 0 0 var(--kept-color, #7a6a3a)}
 .row.kept .name{opacity:.85}
 #panel select{background:#171b21;border:1px solid #262d36;border-radius:8px;padding:6px 8px;color:inherit;font:inherit}
@@ -117,8 +115,6 @@ input.dup{border-color:#ef4444;box-shadow:0 0 0 2px rgba(239,68,68,.25);animatio
   <div class="grp-h">Звук и мигание</div>
   <label><input id="snd" type="checkbox" style="width:auto"> Звук — зелёный (другой пользователь)</label>
   <label><input id="sndY" type="checkbox" style="width:auto"> Звук — жёлтый (другой пользователь)</label>
-  <label><input id="blink" type="checkbox" style="width:auto"> Мигание зелёных (другой пользователь)</label>
-  <label>Частота мигания, Гц <input id="bhz" type="number" min="0.2" max="5" step="0.1"></label>
 
   <div class="grp-h">Синхронизация</div>
   <input id="sbUrl" class="wide" placeholder="Supabase URL: https://xxxx.supabase.co" autocomplete="off">
@@ -819,12 +815,11 @@ function addRow(name,srcEl){
 function paintRow(el,state,a){
   var g=el.classList.contains("grp")?1:0;
   var id=el.dataset.id;
-  var bl=!!(state==="green"&&cfg.blink&&!isMyGreen(id));
   var kp=!!(!state&&keepVis[id]);
-  var k=(state||"-")+"|"+a.toFixed(2)+"|"+g+"|"+(bl?1:0)+"|"+(kp?1:0);
+  var k=(state||"-")+"|"+a.toFixed(2)+"|"+g+"|"+(kp?1:0);
   if(el._pk===k) return;
   el._pk=k;
-  var base="row"+(g?" grp":"")+(bl?" blink":"")+(kp?" kept":"");
+  var base="row"+(g?" grp":"")+(kp?" kept":"");
   
   if(kp && keptColor[id]) {
     var cHex = keptColor[id] === "green" ? cfg.cgreen : (keptColor[id] === "red" ? cfg.cred : cfg.cyellow);
@@ -1221,8 +1216,6 @@ function applyLook(){
   var fw=Math.round(Number(cfg.nfw)); if(!(fw>=100)) fw=400; if(fw>900) fw=900;
   fw=Math.round(fw/100)*100;
   document.documentElement.style.setProperty("--nfw",fw);
-  var hz=Number(cfg.bhz); if(!(hz>=0.2)) hz=1.5; if(hz>5) hz=5;
-  document.documentElement.style.setProperty("--bdur",Math.round(1000/hz)+"ms");
   applyCompactLook();
   if(typeof updateStats==="function") updateStats();
 }
@@ -1234,7 +1227,6 @@ bindCfg("cw","cw",true,200,700);bindCfg("ch","ch",true,200,1000);
 bindCfg("nfs","nfs",true,10,32);
 bindCfg("ncol","ncol",false);bindCfg("nfw","nfw",false);
 bindCfg("staleMin","staleMin",true,5,1440);
-bindCfg("bhz","bhz",true,0.2,5);
 (function(){
   var el=document.getElementById("layout");
   if(!el) return;
@@ -1302,8 +1294,6 @@ if(sndYEl){
 }
 var sndEl=document.getElementById("snd");
 if(sndEl){ sndEl.checked=!!cfg.sound; sndEl.addEventListener("change",function(){ cfg.sound=sndEl.checked; saveCfg(); if(!cfg.sound) sndStopAll() }) }
-var blEl=document.getElementById("blink");
-if(blEl){ blEl.checked=!!cfg.blink; blEl.addEventListener("change",function(){ cfg.blink=blEl.checked; saveCfg(); render() }) }
 var capEl=document.getElementById("cap");
 if(capEl){ capEl.checked=!!cfg.cap; capEl.addEventListener("change",function(){ cfg.cap=capEl.checked; saveCfg() }) }
 var rbEl=document.getElementById("resetBlur");
@@ -1340,8 +1330,6 @@ function pipCss(){
     ".crow.yellow{--tint:var(--c-yellow,#eab308);border-color:var(--c-yellow-border,rgba(234,179,8,.45))}",
     ".crow.kept{box-shadow:inset 3px 0 0 var(--kept-color, #7a6a3a)}",
     ".crow>*{position:relative;z-index:1}",
-    "@keyframes rblink{0%,49.99%{opacity:var(--a,0)}50%,100%{opacity:calc(var(--a,0)*.1)}}",
-    ".crow.blink::before{animation:rblink var(--bdur,700ms) linear infinite}",
     ".cname{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:var(--cnfs,15px);color:var(--ncol,#e6e8eb);font-weight:var(--nfw,400)}",
     ".ctime{font-variant-numeric:tabular-nums;font-size:11px;color:var(--ncol,#e6e8eb);min-width:30px;text-align:right;opacity:.8}",
     ".ctime:empty{display:none}",
@@ -1353,7 +1341,7 @@ function pipCss(){
 function applyCompactLook(){
   if(!pipDoc) return;
   var cs=getComputedStyle(document.documentElement), rt=pipDoc.documentElement;
-  var vars=["--nfs","--ncol","--nfw","--bdur"];
+  var vars=["--nfs","--ncol","--nfw"];
   for(var i=0;i<vars.length;i++){ var v=cs.getPropertyValue(vars[i]); if(v) rt.style.setProperty(vars[i],String(v).trim()) }
   var rh=Number(cfg.rh); if(!(rh>=24)) rh=30; if(rh>96) rh=96;
   rt.style.setProperty("--crh",rh+"px");
@@ -1583,12 +1571,11 @@ function tickCompact(t){
     }
     var st=(r.state && a>0)?r.state:null;
     var gq=el.classList.contains("grp")?1:0;
-    var cbl=!!(st==="green"&&cfg.blink&&!isMyGreen(id));
     var kp=!!(!st&&keepVis[id]);
-    var key=(st||"-")+"|"+a.toFixed(2)+"|"+gq+"|"+(cbl?1:0)+"|"+(kp?1:0);
+    var key=(st||"-")+"|"+a.toFixed(2)+"|"+gq+"|"+(kp?1:0);
     if(el._pk!==key){
       el._pk=key;
-      el.className="crow"+(gq?" grp":"")+(cbl?" blink":"")+(kp?" kept":"")+(st?" "+st:"");
+      el.className="crow"+(gq?" grp":"")+(kp?" kept":"")+(st?" "+st:"");
       el.style.setProperty("--a",a.toFixed(3));
       if(kp && keptColor[id]) {
         var cHex = keptColor[id] === "green" ? cfg.cgreen : (keptColor[id] === "red" ? cfg.cred : cfg.cyellow);
