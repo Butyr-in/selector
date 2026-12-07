@@ -381,17 +381,39 @@ function clearLetters(){
 }
 function resetSearch(){ if(letters.length&&!lCons) lCons=1 }
 var undoStack=[];
+var redoStack=[];
 function pushUndo(id){
   var r=rows[id];
   if(!r) return;
   undoStack.push({id:id,state:r.state||null,expiresAt:r.expiresAt||null});
   if(undoStack.length>50) undoStack.shift();
+  redoStack.length=0;
 }
 function doUndo(){
   var e=undoStack.pop();
   if(!e) return;
   var r=rows[e.id];
   if(!r) return;
+  redoStack.push({id:e.id,state:r.state||null,expiresAt:r.expiresAt||null});
+  r.state=e.state;
+  r.expiresAt=e.expiresAt;
+  r.updatedAt=now();
+  dirty[e.id]=1;
+  saveRows();
+  if(e.state==="green"){ unmarkMyGreen(e.id); noteOwn(e.id,"green"); }
+  else if(e.state==="yellow"){ unmarkMyGreen(e.id); noteOwn(e.id,"yellow"); }
+  else if(e.state==="red"){ unmarkMyGreen(e.id); noteOwn(e.id,"red"); }
+  else { unmarkMyGreen(e.id); noteOwn(e.id,null); }
+  keepVis[e.id]=1;
+  render();
+  scheduleSync();
+}
+function doRedo(){
+  var e=redoStack.pop();
+  if(!e) return;
+  var r=rows[e.id];
+  if(!r) return;
+  undoStack.push({id:e.id,state:r.state||null,expiresAt:r.expiresAt||null});
   r.state=e.state;
   r.expiresAt=e.expiresAt;
   r.updatedAt=now();
@@ -415,6 +437,7 @@ function doReset(reason){
   if(reason==="hide"&&!cfg.resetHide) return;
   if(reason==="click"&&!cfg.resetClick) return;
   undoStack.length=0;
+  redoStack.length=0;
   orderDirty=true;
   clearLetters();
   if(cq) setCq(null);
@@ -1448,12 +1471,14 @@ function pipBind(){
   });
   pipDoc.addEventListener("contextmenu",function(e){ e.preventDefault(); e.stopPropagation(); return false });
   pipDoc.addEventListener("keydown",function(e){
-    if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&(e.code==="KeyZ"||String(e.key).toLowerCase()==="z")){
-      var t=e.target;
-      if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.isContentEditable)) return;
-      e.preventDefault();
-      doUndo();
-      return;
+    var t=e.target;
+    var inEdit = t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.isContentEditable);
+    if(!inEdit&&(e.ctrlKey||e.metaKey)){
+      var key=String(e.key).toLowerCase();
+      var isZ=(e.code==="KeyZ"||key==="z"||key==="я");
+      var isY=(e.code==="KeyY"||key==="y"||key==="н");
+      if(isZ&&!e.shiftKey){ e.preventDefault(); doUndo(); return; }
+      if(isY){ e.preventDefault(); doRedo(); return; }
     }
     onLetterKey(e);
     if(e.key === "Enter"){
@@ -1596,12 +1621,14 @@ if(pipBtnEl){
 
 /* ---------- горячие клавиши, фокус ---------- */
 document.addEventListener("keydown",function(e){
-  if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&(e.code==="KeyZ"||String(e.key).toLowerCase()==="z")){
-    var t=e.target;
-    if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.isContentEditable)) return;
-    e.preventDefault();
-    doUndo();
-    return;
+  var t=e.target;
+  var inEdit = t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.isContentEditable);
+  if(!inEdit&&(e.ctrlKey||e.metaKey)){
+    var key=String(e.key).toLowerCase();
+    var isZ=(e.code==="KeyZ"||key==="z"||key==="я");
+    var isY=(e.code==="KeyY"||key==="y"||key==="н");
+    if(isZ&&!e.shiftKey){ e.preventDefault(); doUndo(); return; }
+    if(isY){ e.preventDefault(); doRedo(); return; }
   }
   onLetterKey(e);
 });
