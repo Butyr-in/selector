@@ -132,7 +132,7 @@ input.dup{border-color:#ef4444;box-shadow:0 0 0 2px rgba(239,68,68,.25);animatio
 (function(){
 "use strict";
 var K_ROWS="rst.rows.v1", K_CFG="rst.cfg.v1", K_TOUCH="rst.touch.v1";
-var cfg=Object.assign({gm:30,rm:30,ym:5,cgreen:"#22c55e",cred:"#ef4444",cyellow:"#eab308",digits:false,w:760,rh:0,cw:260,ch:560,nfs:15,ncol:"#e6e8eb",nfw:400,sort:"name",staleMin:60,hideStale:false,onlyColored:false,sound:false,blink:true,bhz:1.5,cap:false,sbUrl:"",sbKey:"",resetBlur:true,resetHide:true,resetClick:true},read(K_CFG));var rows=read(K_ROWS)||{};
+var cfg=Object.assign({gm:30,rm:30,ym:5,cgreen:"#22c55e",cred:"#ef4444",cyellow:"#eab308",digits:false,w:760,rh:0,cw:260,ch:560,nfs:15,ncol:"#e6e8eb",nfw:400,sort:"name",staleMin:60,hideStale:false,onlyColored:false,sound:false,cap:false,sbUrl:"",sbKey:"",resetBlur:true,resetHide:true,resetClick:true,cstat:true},read(K_CFG));var rows=read(K_ROWS)||{};
 var touchAt=read(K_TOUCH)||{};
 var pendAt={}, letters=[], lCons=0, keepVis={}, keptColor={}, cq=null, sayT=null;
 var frozenOrder=null, orderDirty=true;
@@ -356,10 +356,10 @@ function setCq(v){
 }
 function compactSay(msg){
   if(!pipDoc) return;
-  var s=pipDoc.getElementById("cstat"); if(!s) return;
+  var s=pipDoc.getElementById("cstatL"); if(!s) return;
   s.textContent=msg;
   clearTimeout(sayT);
-  sayT=setTimeout(function(){ if(pipDoc){ var x=pipDoc.getElementById("cstat"); if(x) x.textContent="Клик: цвет · ПКМ: снять" } },1800);
+  sayT=setTimeout(function(){ if(pipDoc){ var x=pipDoc.getElementById("cstatL"); if(x) x.textContent="Клик: цвет · ПКМ: снять" } },1800);
 }
 function emptyText(){
   if(!Object.keys(rows).length) return "Пусто. Добавьте стол сверху.";
@@ -432,8 +432,6 @@ function doReset(reason){
   if(reason==="blur"&&!cfg.resetBlur) return;
   if(reason==="hide"&&!cfg.resetHide) return;
   if(reason==="click"&&!cfg.resetClick) return;
-  undoStack.length=0;
-  redoStack.length=0;
   orderDirty=true;
   clearLetters();
   if(cq) setCq(null);
@@ -1534,15 +1532,34 @@ function pipBind(){
       }
     }
   });
-  pipWin.addEventListener("blur",function(){ flushPending(); doReset("blur"); });
+  pipWin.addEventListener("blur",function(){
+    flushPending();
+    doReset("blur");
+    undoStack.length = 0;
+    redoStack.length = 0;
+  });
   pipDoc.addEventListener("visibilitychange",function(){
     if(pipDoc.visibilityState==="hidden"){ flushPending(); doReset("hide"); }
   });
   // Клик по пустому месту в компактном окне
   pipDoc.addEventListener("click",function(e){
-    var isRow = (e.target && e.target.nodeType === 1) ? !!e.target.closest(".crow") : false;
-    if(isRow) return;
-    doReset("click");
+    var el = e.target;
+    if(!el || el.nodeType !== 1) return;
+
+    var isRow = !!el.closest(".crow");
+    
+    if(!isRow){
+      var list = pipDoc.getElementById("clist");
+      var rows = list.querySelectorAll(".crow");
+      var lastVisible = null;
+      for (var i = rows.length - 1; i >= 0; i--) {
+        if (rows[i].style.display !== "none") { lastVisible = rows[i]; break; }
+      }
+      
+      if (!lastVisible || e.clientY > lastVisible.getBoundingClientRect().bottom) {
+        doReset("click");
+      }
+    }
   }, true);
 }
 function renderCompact(){
@@ -1637,7 +1654,7 @@ function pipInit(win,isPip){
     }else{
       var oldList=doc.getElementById("clist");
       if(oldList) while(oldList.firstChild) oldList.removeChild(oldList.firstChild);
-      var oldStat=doc.getElementById("cstat"); if(oldStat) oldStat.textContent="";
+      var oldStat=doc.getElementById("cstat"); if(oldStat) oldStat.innerHTML='<span id="cstatL"></span><span id="cstatR"></span>';
       var oldEm=doc.getElementById("cempty"); if(oldEm&&oldEm.parentNode) oldEm.parentNode.removeChild(oldEm);
     }
     pipWin=win; pipDoc=doc; pipRows={}; pipOpen=true;
@@ -1645,7 +1662,7 @@ function pipInit(win,isPip){
     pipBind();
     renderCompact();
     try{ win.addEventListener("resize",fitCompact) }catch(e){}
-    var st2=doc.getElementById("cstat");
+    var st2=doc.getElementById("cstatL");
     if(st2) st2.textContent="Печатайте название, Enter — добавить";
     var off=function(){ pipOpen=false; pipDoc=null; pipWin=null; pipRows={};
       var b=document.getElementById("pipBtn"); if(b) b.classList.remove("on"); };
@@ -1695,21 +1712,34 @@ document.addEventListener("keydown",function(e){
   onLetterKey(e);
 });
 document.addEventListener("click",function(e){
-  var isRow = false;
   var el = e.target;
-  if(el && el.nodeType === 1){
-    isRow = !!el.closest(".row");
-  }
+  if(!el || el.nodeType !== 1) return;
   
+  var isRow = !!el.closest(".row");
   var isSearch = (el === searchEl);
-
+  
   if(!isRow && !isSearch){
-    if(searchEl.value){ searchEl.value=""; }
-    doReset("click");
+    // Ищем последнюю видимую строку
+    var rows = listEl.querySelectorAll(".row");
+    var lastVisible = null;
+    for (var i = rows.length - 1; i >= 0; i--) {
+      if (rows[i].style.display !== "none") { lastVisible = rows[i]; break; }
+    }
+    
+    // Сброс, если клик был НИЖЕ последней видимой строки (или если строк вообще нет)
+    if (!lastVisible || e.clientY > lastVisible.getBoundingClientRect().bottom) {
+      if(searchEl.value){ searchEl.value=""; }
+      doReset("click");
+    }
   }
 }, true);
 
-window.addEventListener("blur",function(){ flushPending(); doReset("blur"); });
+window.addEventListener("blur",function(){
+  flushPending();
+  doReset("blur");
+  undoStack.length = 0;
+  redoStack.length = 0;
+});
 document.addEventListener("visibilitychange",function(){
   if(document.visibilityState==="hidden"){ flushPending(); doReset("hide"); }
 });
